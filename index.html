@@ -51,7 +51,7 @@ input,textarea{font:inherit;color:var(--fg);background:var(--sf);border:1px soli
 <div id="app"></div><div class="tb" id="tbw"></div><div id="cl"></div><div id="tt" role="status"></div><div id="sv"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SB_URL='ВСТАВТЕ_PROJECT_URL',SB_KEY='ВСТАВТЕ_ANON_KEY';
+const SB_URL='https://nqnbulartibpniyatbzx.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xbmJ1bGFydGlicG5peWF0Ynp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjQ3NzMsImV4cCI6MjExMjg0MDc3M30.IaFW4VOZpa60pTq7SRfsB9t9QDQ9FR81_H-MQ0g_II0';
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 const sb=/^https:/.test(SB_URL)?supabase.createClient(SB_URL,SB_KEY):null;
 const $=s=>document.querySelector(s);
