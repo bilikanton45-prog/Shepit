@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Шепіт</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3A4BE0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#fff;--fg:#111216;--mu:#62666f;--ln:#e7e8ec;--sf:#f4f5f8;--ac:#3A4BE0;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0d0e11;--fg:#f2f2f4;--mu:#9a9fab;--ln:#25272d;--sf:#17181c;--ac:#8E9BFF;--on:#0d0e11}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-top:env(safe-area-inset-top)}
+#app{max-width:480px;margin:0 auto;padding-bottom:90px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:var(--fg);background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;width:100%;box-sizing:border-box;margin-top:8px}
+.hd{position:sticky;top:env(safe-area-inset-top);background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid var(--ln);min-height:52px;z-index:5}
+.logo{font-size:24px;font-weight:800;letter-spacing:-.5px;margin:0}.mu{color:var(--mu)}.s{font-size:12px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--sf);color:var(--ac);font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex:none}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 16px}.ph>div{flex:1}
+.tile{aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:30px;font-weight:800;padding:28px;box-sizing:border-box;line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+.act{display:flex;align-items:center;padding:4px 10px}.act button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}.act .on{color:#e1306c}
+.cap{padding:0 16px 10px;border-bottom:1px solid var(--ln)}.cap p{margin:4px 0}
+.pad{padding:16px}.pad label{display:block;font-size:13px;color:var(--mu);margin-top:14px}
+.btn,.sm{background:var(--ac);color:var(--on);border-radius:14px;font-weight:700}.btn{width:100%;min-height:50px;margin-top:16px}.sm{padding:0 16px;min-height:44px}
+.lnk{color:var(--mu);font-size:14px;min-height:44px}.err{color:#d33;font-size:14px;margin-top:10px}
+.tb{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tb div{max-width:480px;margin:auto;display:flex;justify-content:space-around}.tb button{min-width:56px;min-height:52px;display:flex;align-items:center;justify-content:center;color:var(--mu)}.tb .on{color:var(--fg)}
+.sw{display:flex;gap:10px;margin-top:12px}.swb{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg)}.swb.on{outline:2px solid var(--fg)}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:52px}
+.tg{width:50px;height:30px;border-radius:99px;background:var(--ln);position:relative}.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}.tg.on{background:var(--ac)}.tg.on::after{left:23px}
+.li{display:flex;align-items:center;gap:12px;padding:10px 16px;width:100%;text-align:left;min-height:64px}
+#ml{display:flex;flex-direction:column;gap:8px;padding:16px;min-height:50vh}
+.b{max-width:78%;padding:10px 14px;border-radius:18px;background:var(--sf);word-break:break-word}.b.m{align-self:flex-end;background:var(--ac);color:var(--on)}
+.ib{position:sticky;bottom:60px;background:var(--bg);display:flex;gap:8px;padding:8px 16px}.ib input{margin:0}
+#cl{position:fixed;inset:0;background:#0b0c10;color:#fff;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+#cl video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#cl .lv{inset:auto 16px 120px auto;width:110px;height:160px;border-radius:14px;z-index:2}
+#cl .ctl{position:absolute;bottom:48px;display:flex;gap:20px;z-index:3}
+.cb{width:64px;height:64px;border-radius:50%;background:#2a2c33;color:#fff;font-size:13px}.cb.r{background:#e53935}.cb.g{background:#2e9d4f}
+#tt{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;display:none;z-index:40}
+.sr{display:flex;gap:14px;padding:12px 16px;overflow-x:auto;border-bottom:1px solid var(--ln)}.st{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-width:68px;min-height:44px}
+.ring{padding:3px;border-radius:50%;background:conic-gradient(#f9a03f,#e1306c,#833ab4,#f9a03f)}.ring.r0{background:var(--ln)}.ring .av{border:3px solid var(--bg)}
+#sv{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;color:#fff;padding:calc(24px + env(safe-area-inset-top)) 20px 32px;box-sizing:border-box}
+#sv .tx{flex:1;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;text-align:center;color:#fff;line-height:1.2}
+#sv textarea{background:rgba(0,0,0,.25);color:#fff;border-color:transparent;margin:16px 0}#sv .btn{background:#fff;color:#111;margin-top:auto}
+</style>
+</head>
+<body>
+<div id="app"></div><div class="tb" id="tbw"></div><div id="cl"></div><div id="tt" role="status"></div><div id="sv"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL='ВСТАВТЕ_PROJECT_URL',SB_KEY='ВСТАВТЕ_ANON_KEY';
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const sb=/^https:/.test(SB_URL)?supabase.createClient(SB_URL,SB_KEY):null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const grad=h=>`linear-gradient(135deg,hsl(${h} 70% 55%),hsl(${(h+55)%360} 75% 38%))`;
+const hue=u=>[...String(u)].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360;
+const av=(u,n,s=36)=>`<span class="av" style="width:${s}px;height:${s}px;background:${grad(hue(u))};font-size:${s/2.4|0}px">${esc((n||'?')[0].toUpperCase())}</span>`;
+const P={heart:'<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/>',home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',plus:'<rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/>',chat:'<path d="M21 12a8 8 0 01-11.6 7.1L3 20l1-4.6A8 8 0 1121 12z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>'};
+const ic=(n,f)=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+let stories=[],sv=null,SD={t:'',h:230},seen={},me=null,prof=null,tab='feed',posts=[],people=[],peer=null,msgs=[],mode='in',err='',booted=null,D={t:'',c:'',h:230,ex:true};
+function toast(t){const e=$('#tt');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2500)}
+/* ---------- views ---------- */
+function authV(){return `<div class="pad" style="padding-top:60px"><h1 class="logo" style="font-size:40px">Шепіт</h1><p class="mu">Соцмережа без реклами й стеження.</p>
+${mode=='up'?'<label for="nm">Імʼя</label><input id="nm" autocomplete="name"><label for="iv">Код запрошення (дасть автор)</label><input id="iv" autocomplete="off">':''}<label for="em">Пошта</label><input id="em" type="email" autocomplete="email"><label for="pw">Пароль (від 8 символів)</label><input id="pw" type="password" autocomplete="${mode=='up'?'new-password':'current-password'}">
+<div class="err">${esc(err)}</div><button class="btn" data-a="auth">${mode=='up'?'Створити акаунт':'Увійти'}</button><button class="lnk" style="width:100%" data-a="mode">${mode=='up'?'Вже є акаунт? Увійти':'Немає акаунта? Зареєструватись'}</button></div>`}
+function postV(p){const n=(p.likes||[]).length,l=(p.likes||[]).some(x=>x.user_id==me.id),nm=p.profiles?.name||'?',mine=p.user_id==me.id;
+return `<article><div class="ph">${av(p.user_id,nm)}<div><b>${esc(nm)}</b><div class="mu s">${p.expires_at?'зникає '+new Date(p.expires_at).toLocaleString('uk',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'без терміну'}</div></div>${mine?`<button class="lnk" data-a="del" data-id="${p.id}">Видалити</button>`:''}</div>
+<div class="tile" style="background:${grad(p.hue)}"><span>${esc(p.title)}</span></div><div class="act"><button class="${l?'on':''}" data-a="like" data-id="${p.id}" aria-label="Подобається">${ic('heart',l)}</button><b>${n}</b></div><div class="cap">${p.caption?`<p><b>${esc(nm)}</b> ${esc(p.caption)}</p>`:''}</div></article>`}
+const feedV=()=>`<div class="hd"><h1 class="logo">Шепіт</h1><span class="chip">Без реклами</span></div>`+strip()+(posts.length?posts.map(postV).join(''):'<p class="pad mu">Поки порожньо. Створіть перший допис.</p>');
+const newV=()=>`<div class="hd"><b>Новий допис</b></div><div class="tile" style="background:${grad(D.h)}"><span id="pvt">${esc(D.t)||'Ваш текст'}</span></div><div class="pad"><div class="sw">${[230,330,20,150,270,190].map(h=>`<button class="swb ${D.h==h?'on':''}" data-a="hue" data-id="${h}" style="background:${grad(h)}" aria-label="Колір"></button>`).join('')}</div>
+<label for="dt">Текст на картинці</label><input id="dt" maxlength="40" value="${esc(D.t)}"><label for="dc">Підпис</label><textarea id="dc" rows="3">${esc(D.c)}</textarea>
+<div class="row"><span>Зникає через 24 год</span><button class="tg ${D.ex?'on':''}" data-a="dex" role="switch" aria-checked="${D.ex}" aria-label="Зникає через 24 години"></button></div><button class="btn" data-a="pub">Опублікувати</button></div>`;
+function chatsV(){if(peer)return `<div class="hd"><button class="lnk" data-a="back">‹ Назад</button><b>${esc(peer.name)}</b><span><button class="sm" data-a="call" data-id="0" aria-label="Аудіодзвінок">Дзвінок</button> <button class="sm" data-a="call" data-id="1" aria-label="Відеодзвінок">Відео</button></span></div><div id="ml"></div><div class="ib"><input id="mi" placeholder="Повідомлення" autocomplete="off"><button class="sm" data-a="msg">›</button></div>`;
+return `<div class="hd"><b>Чати</b><span class="chip">Люди в Шепоті</span></div>`+(people.length?people.map(u=>`<button class="li" data-a="open" data-id="${u.id}">${av(u.id,u.name,48)}<b>${esc(u.name)}</b></button>`).join(''):'<p class="pad mu">Поки що ви тут єдині. Запросіть друзів.</p>')}
+const meV=()=>`<div class="hd"><b>Профіль</b></div><div class="pad"><div class="ph" style="padding:0">${av(me.id,prof?.name,72)}<div><b>${esc(prof?.name)}</b><div class="mu s">${esc(me.email)}</div></div></div><button class="btn" data-a="out">Вийти</button></div>`;
+function paint(){const m=$('#ml');if(!m)return;m.innerHTML=msgs.map(x=>`<div class="b ${x.sender==me.id?'m':''}">${esc(x.body)}</div>`).join('')||'<p class="mu">Напишіть першим.</p>';window.scrollTo(0,document.body.scrollHeight)}
+function render(){const a=$('#app');
+if(!sb){a.innerHTML='<div class="pad"><h1 class="logo">Шепіт</h1><p>Вставте SB_URL і SB_KEY у index.html. Див. README.md.</p></div>';return}
+if(!me){a.innerHTML=authV();$('#tbw').innerHTML='';return}
+a.innerHTML={feed:feedV,new:newV,chats:chatsV,me:meV}[tab]();
+$('#tbw').innerHTML='<div>'+[['feed','home'],['new','plus'],['chats','chat'],['me','user']].map(([t,i])=>`<button data-a="tab" data-id="${t}" class="${tab==t?'on':''}" aria-label="${t}">${ic(i,tab==t&&t!='new')}</button>`).join('')+'</div>';if(peer)paint()}
+/* ---------- data ---------- */
+async function load(){if(tab=='feed'){const r=await sb.from('posts').select('*,profiles(name),likes(user_id)').order('created_at',{ascending:false}).limit(50);posts=r.data||[];const s=await sb.from('stories').select('*,profiles(name)').order('created_at');stories=s.data||[]}
+if(tab=='chats'){const r=await sb.from('profiles').select('*').neq('id',me.id).order('name');people=r.data||[]}}
+async function boot(){if(booted==me.id)return;booted=me.id;const r=await sb.from('profiles').select('*').eq('id',me.id).single();prof=r.data||{name:'Ви'};await load();
+sb.channel('in:'+me.id).on('broadcast',{event:'sig'},({payload})=>onSig(payload)).subscribe();
+sb.channel('m:'+me.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'receiver=eq.'+me.id},p=>{if(peer&&peer.id==p.new.sender){msgs.push(p.new);paint()}else toast('Нове повідомлення')}).subscribe();render()}
+if(sb)sb.auth.onAuthStateChange((_,s)=>{me=s?.user||null;if(me)boot();else{booted=null;render()}});
+render();
+/* ---------- actions ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+if(a=='mode'){mode=mode=='in'?'up':'in';err=''}
+else if(a=='auth'){const em=$('#em').value.trim(),pw=$('#pw').value;const r=mode=='up'?await sb.auth.signUp({email:em,password:pw,options:{data:{name:($('#nm').value||em.split('@')[0]).trim(),invite:$('#iv').value.trim()}}}):await sb.auth.signInWithPassword({email:em,password:pw});err=r.error?(/database error|invite/i.test(r.error.message)?'Невірний код запрошення':r.error.message):(mode=='up'&&!r.data.session?'Підтвердіть пошту за листом і увійдіть.':'')}
+else if(a=='tab'){tab=id;peer=null;await load()}
+else if(a=='like'){const p=posts.find(x=>x.id==id);(p.likes||[]).some(x=>x.user_id==me.id)?await sb.from('likes').delete().match({post_id:id,user_id:me.id}):await sb.from('likes').insert({post_id:+id});await load()}
+else if(a=='del'){await sb.from('posts').delete().eq('id',id);await load()}
+else if(a=='hue')D.h=+id;else if(a=='dex')D.ex=!D.ex;
+else if(a=='pub'){if(!D.t.trim()&&!D.c.trim())return $('#dt').focus();const r=await sb.from('posts').insert({title:D.t.trim(),caption:D.c.trim(),hue:D.h,expires_at:D.ex?new Date(Date.now()+864e5).toISOString():null});if(r.error)return toast('Не вдалося опублікувати');D={t:'',c:'',h:230,ex:true};tab='feed';await load()}
+else if(a=='open'){peer=people.find(u=>u.id==id);const r=await sb.from('messages').select('*').or(`and(sender.eq.${me.id},receiver.eq.${id}),and(sender.eq.${id},receiver.eq.${me.id})`).order('created_at');msgs=r.data||[]}
+else if(a=='back')peer=null;
+else if(a=='msg')return sendMsg();
+else if(a=='snew'){SD={t:'',h:230};scUI();return}
+else if(a=='shue'){SD.h=+id;scUI();return}
+else if(a=='spub'){if(!SD.t.trim())return;await sb.from('stories').insert({text:SD.t.trim(),hue:SD.h});sv=null;svUI();await load()}
+else if(a=='sview'){sv={l:stories.filter(x=>x.user_id==id),i:0};svUI();return}
+else if(a=='snext'){sv.i++;if(sv.i>=sv.l.length)sv=null;svUI();return}
+else if(a=='sx'){sv=null;svUI()}
+else if(a=='sdel'){await sb.from('stories').delete().eq('id',id);sv=null;svUI();await load()}
+else if(a=='out'){await sb.auth.signOut();tab='feed'}
+else if(a=='call')return startCall(id=='1');
+else if(a=='accept')return accept();
+else if(a=='decline'||a=='end')return end(true);
+else if(a=='mute'){ls&&ls.getAudioTracks().forEach(t=>t.enabled=!t.enabled);b.style.opacity=ls?.getAudioTracks()[0]?.enabled?1:.5;return}
+render()});
+document.addEventListener('input',e=>{if(e.target.id=='dt'){D.t=e.target.value;$('#pvt').textContent=D.t||'Ваш текст'}else if(e.target.id=='dc')D.c=e.target.value;else if(e.target.id=='st')SD.t=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='mi')sendMsg()});
+async function sendMsg(){const i=$('#mi'),t=i.value.trim();if(!t)return;i.value='';const r=await sb.from('messages').insert({receiver:peer.id,body:t}).select().single();if(r.error)return toast('Не надіслано');msgs.push(r.data);paint()}
+/* ---------- calls (WebRTC, signaling via Supabase Realtime) ---------- */
+let pc,ls,call=null,pend=[],out={};
+const ch=to=>out[to]||(out[to]=new Promise(r=>{const c=sb.channel('in:'+to);c.subscribe(s=>{if(s=='SUBSCRIBED')r(c)})}));
+async function send(to,m){(await ch(to)).send({type:'broadcast',event:'sig',payload:{from:me.id,name:prof.name,...m}})}
+async function media(v){ls=await navigator.mediaDevices.getUserMedia({audio:true,video:v?{facingMode:'user'}:false})}
+function mkpc(){pc=new RTCPeerConnection(ICE);pc.onicecandidate=e=>e.candidate&&send(call.peer,{t:'ice',c:e.candidate});pc.ontrack=e=>{$('#rv').srcObject=e.streams[0]};pc.onconnectionstatechange=()=>{if(pc&&['failed','closed'].includes(pc.connectionState))end(false)};ls.getTracks().forEach(t=>pc.addTrack(t,ls))}
+function ui(){const e=$('#cl');if(!call){e.style.display='none';e.innerHTML='';return}e.style.display='flex';
+if(call.role=='in')e.innerHTML=`${av(call.peer,call.name,96)}<h2>${esc(call.name)}</h2><p>Вхідний ${call.v?'відео':'аудіо'}дзвінок</p><div class="ctl"><button class="cb r" data-a="decline">Відхилити</button><button class="cb g" data-a="accept">Відповісти</button></div>`;
+else{e.innerHTML=`<video id="rv" autoplay playsinline></video>${call.v?'<video id="lv" class="lv" autoplay playsinline muted></video>':`<div style="z-index:2">${av(call.peer,call.name,96)}<h2>${esc(call.name)}</h2><p>${call.role=='out'?'Дзвонимо…':'Розмова'}</p></div>`}<div class="ctl"><button class="cb" data-a="mute">Мікрофон</button><button class="cb r" data-a="end">Завершити</button></div>`;if(call.v&&ls)$('#lv').srcObject=ls}}
+async function startCall(v){if(call)return;try{call={peer:peer.id,name:peer.name,v,role:'out'};await media(v);ui();mkpc();const o=await pc.createOffer();await pc.setLocalDescription(o);send(peer.id,{t:'offer',sdp:o,v})}catch(x){toast('Немає доступу до камери або мікрофона');end(false)}}
+async function accept(){try{call.role='on';await media(call.v);ui();mkpc();await pc.setRemoteDescription(call.offer);flush();const a=await pc.createAnswer();await pc.setLocalDescription(a);send(call.peer,{t:'answer',sdp:a})}catch(x){toast('Немає доступу до камери або мікрофона');end(true)}}
+function flush(){pend.splice(0).forEach(c=>pc.addIceCandidate(c))}
+function end(notify){if(notify&&call)send(call.peer,{t:'end'});pc&&pc.close();pc=null;ls&&ls.getTracks().forEach(t=>t.stop());ls=null;call=null;pend=[];ui()}
+async function onSig(m){if(m.t=='offer'){if(call)return send(m.from,{t:'end'});call={peer:m.from,name:m.name,v:m.v,role:'in',offer:m.sdp};ui()}
+else if(m.t=='answer'&&pc){call.role='on';await pc.setRemoteDescription(m.sdp);flush()}
+else if(m.t=='ice'){pc&&pc.remoteDescription?pc.addIceCandidate(m.c):pend.push(m.c)}
+else if(m.t=='end'&&call&&call.peer==m.from)end(false)}
+try{seen=JSON.parse(localStorage.getItem('seen'))||{}}catch(x){}
+function strip(){const g={};stories.forEach(x=>(g[x.user_id]=g[x.user_id]||[]).push(x));
+return `<div class="sr"><button class="st" data-a="snew"><span class="ring r0"><span class="av" style="width:58px;height:58px;background:var(--ac);color:var(--on);font-size:28px">+</span></span>Ваша</button>${Object.entries(g).map(([u,l])=>`<button class="st" data-a="sview" data-id="${u}"><span class="ring ${l.every(x=>seen[x.id])?'r0':''}">${av(u,l[0].profiles?.name,58)}</span>${esc(l[0].profiles?.name)}</button>`).join('')}</div>`}
+function svUI(){const e=$('#sv');if(!sv){e.style.display='none';e.innerHTML='';return}const x=sv.l[sv.i];seen[x.id]=1;try{localStorage.setItem('seen',JSON.stringify(seen))}catch(_){}
+e.style.display='flex';e.style.background=grad(x.hue);e.innerHTML=`<div style="display:flex;gap:4px">${sv.l.map((_,k)=>`<i style="flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,${k<=sv.i?1:.35})"></i>`).join('')}</div><div style="display:flex;align-items:center;gap:10px;margin-top:14px">${av(x.user_id,x.profiles?.name,36)}<b>${esc(x.profiles?.name)}</b><span style="flex:1"></span>${x.user_id==me.id?`<button class="lnk" style="color:#fff" data-a="sdel" data-id="${x.id}">Видалити</button>`:''}<button class="lnk" style="color:#fff" data-a="sx" aria-label="Закрити">✕</button></div><button class="tx" data-a="snext">${esc(x.text)}</button>`}
+function scUI(){const e=$('#sv');e.style.display='flex';e.style.background=grad(SD.h);e.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Нова історія</b><button class="lnk" style="color:#fff" data-a="sx" aria-label="Закрити">✕</button></div><div class="sw">${[230,330,20,150,270,190].map(h=>`<button class="swb ${SD.h==h?'on':''}" data-a="shue" data-id="${h}" style="background:${grad(h)}" aria-label="Колір"></button>`).join('')}</div><textarea id="st" maxlength="80" rows="4" placeholder="Що нового? Зникне через 24 години">${esc(SD.t)}</textarea><button class="btn" data-a="spub">Опублікувати</button>`}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
