@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0c0e">
+<title>ШЕПІТ — PRIVATE MESSENGER</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#0b0c0e;
+ --surface:#121419;
+ --panel:#171a20;
+ --panel2:#1e222a;
+ --border:#282e39;
+ --text:#f3f5f8;
+ --muted:#8c93a0;
+ --accent:#3b82f6;
+ --accent-soft:rgba(59,130,246,.16);
+ --mine:#1d3554;
+ --danger:#e04856;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%}
+body{
+ background:var(--bg);
+ color:var(--text);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+ overflow:hidden;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+
+.shell{
+ display:grid;
+ grid-template-columns:330px minmax(0,1fr) 64px;
+ height:100vh;
+ width:100%;
+ background:var(--bg);
+}
+
+/* Ліва панель */
+.sidebar{
+ background:var(--surface);
+ border-right:1px solid var(--border);
+ display:flex;
+ flex-direction:column;
+ min-height:0;
+}
+.brand-row{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ padding:14px 16px;
+ border-bottom:1px solid var(--border);
+}
+.brand-mark{
+ width:34px;height:34px;
+ border-radius:10px;
+ background:var(--accent-soft);
+ border:1px solid rgba(59,130,246,.35);
+ color:#7cb2ff;
+ display:inline-flex;align-items:center;justify-content:center;
+ font-weight:800;font-size:18px;
+}
+.brand{
+ flex:1;min-width:0;
+ font-weight:800;font-size:15px;letter-spacing:.06em;
+ display:flex;flex-direction:column;
+}
+.brand span{
+ font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.08em;
+}
+.icon-btn{
+ background:var(--panel2);
+ border:1px solid var(--border);
+ color:var(--text);
+ width:34px;height:34px;
+ border-radius:10px;
+ display:inline-flex;align-items:center;justify-content:center;
+ flex-shrink:0;
+}
+.icon-btn:hover{border-color:#424a5c}
+
+.search-wrap{
+ margin:12px 14px 8px;
+ padding:0 12px;
+ height:38px;
+ border-radius:11px;
+ background:var(--panel);
+ border:1px solid var(--border);
+ display:flex;align-items:center;gap:8px;color:var(--muted);
+}
+.search-wrap input{
+ flex:1;min-width:0;border:0;background:transparent;color:var(--text);outline:none;font-size:14px;
+}
+
+.side-tabs{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:6px;padding:0 14px 10px;
+}
+.side-tabs button{
+ background:var(--panel);border:1px solid var(--border);color:var(--muted);
+ border-radius:10px;padding:7px 6px;font-size:12px;font-weight:600;
+}
+.side-tabs button.selected{
+ background:var(--accent-soft);border-color:rgba(59,130,246,.45);color:#7cb2ff;
+}
+
+.stories-section{padding:6px 14px 10px;border-bottom:1px solid var(--border)}
+.section-heading{
+ display:flex;align-items:center;justify-content:space-between;
+ font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);
+ margin-bottom:8px;
+}
+.chats-heading{padding:10px 14px 4px;margin-bottom:2px}
+.text-button{
+ background:none;border:0;color:#7cb2ff;font-size:12px;font-weight:600;
+}
+.story-strip{
+ display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;
+}
+.story{
+ background:none;border:0;color:var(--text);
+ display:flex;flex-direction:column;align-items:center;gap:5px;
+ min-width:56px;max-width:76px;
+}
+.story small{
+ font-size:11px;color:#cfd4de;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px;
+}
+.story-ring{
+ width:48px;height:48px;border-radius:50%;
+ display:inline-flex;align-items:center;justify-content:center;
+ font-weight:700;font-size:16px;color:#fff;
+ border:2px solid var(--accent);
+}
+.story-ring.add-ring{background:var(--panel2);color:#7cb2ff;border-style:dashed}
+.story-ring.rose{background:#5b2338}
+.story-ring.plum{background:#3b2759}
+.story-ring.slate{background:#233247}
+
+.chat-list{flex:1;overflow-y:auto;padding:4px 8px}
+.chat-row{
+ width:100%;display:flex;align-items:center;gap:11px;
+ padding:10px;border-radius:12px;border:0;background:transparent;
+ color:var(--text);text-align:left;
+}
+.chat-row:hover{background:var(--panel)}
+.chat-row.active{background:var(--accent-soft)}
+.avatar{
+ width:42px;height:42px;border-radius:50%;
+ background:var(--panel2);border:1px solid var(--border);
+ display:inline-flex;align-items:center;justify-content:center;
+ font-weight:700;font-size:15px;color:#e4e8f0;flex-shrink:0;
+}
+.chat-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.chat-meta b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-meta small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-time{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:11px;color:var(--muted)}
+.chat-time i{
+ font-style:normal;background:var(--accent);color:#fff;
+ border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700;
+}
+.kind-paren{color:var(--muted);font-weight:500}
+
+/* Список друзів */
+.friends-toolbar{
+ padding:10px 14px 6px;
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.friends-toolbar b{font-size:13px;color:var(--text)}
+.add-friend-btn{
+ background:var(--accent);color:#fff;border:0;border-radius:10px;
+ padding:7px 11px;font-size:12px;font-weight:600;
+}
+.friend-card{
+ display:flex;align-items:center;gap:10px;
+ padding:10px;border-radius:12px;margin:0 8px 6px;
+ background:var(--panel);border:1px solid var(--border);
+}
+.friend-actions{display:flex;gap:6px;flex-shrink:0}
+.mini-btn{
+ padding:6px 9px;border-radius:9px;border:1px solid var(--border);
+ background:var(--panel2);color:var(--text);font-size:11px;font-weight:600;
+}
+.mini-btn.primary{background:var(--accent-soft);border-color:rgba(59,130,246,.45);color:#7cb2ff}
+.mini-btn.danger:hover{border-color:var(--danger);color:#ff8a95}
+
+.empty-panel{padding:28px 18px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:8px;align-items:center}
+.settings-list{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.settings-list button{
+ width:100%;text-align:left;padding:11px 12px;border-radius:11px;
+ background:var(--panel);border:1px solid var(--border);color:var(--text);
+}
+.connection{font-size:12px;color:var(--muted);margin-top:6px}
+
+.sidebar-footer{
+ padding:11px 14px;border-top:1px solid var(--border);
+ font-size:12px;color:#cfd4de;display:flex;align-items:center;gap:8px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.online-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0}
+
+/* Вікно переписки */
+.conversation{
+ display:flex;flex-direction:column;min-height:0;background:var(--bg);
+}
+.chat-header{
+ height:62px;padding:0 16px;border-bottom:1px solid var(--border);
+ background:var(--surface);display:flex;align-items:center;gap:12px;
+}
+.back-btn{display:none}
+.header-person{flex:1;min-width:0;display:flex;flex-direction:column}
+.header-person b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header-person small{font-size:12px;color:var(--muted)}
+.header-actions{display:flex;gap:8px}
+
+.encryption-note{
+ padding:8px 16px;font-size:12px;color:var(--muted);
+ background:rgba(23,26,32,.7);border-bottom:1px solid var(--border);
+}
+
+.message-area{
+ flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;
+}
+.date-label{
+ align-self:center;font-size:11px;font-weight:700;color:var(--muted);
+ background:var(--panel);border:1px solid var(--border);
+ padding:3px 10px;border-radius:999px;margin-bottom:4px;
+}
+.message{
+ max-width:74%;padding:10px 13px;border-radius:14px;
+ background:var(--panel);border:1px solid var(--border);
+ align-self:flex-start;
+}
+.message.mine{
+ background:var(--mine);border-color:#2e5282;align-self:flex-end;
+}
+.message time{
+ display:block;margin-top:4px;font-size:10px;color:var(--muted);text-align:right;
+}
+.empty-chat{margin:auto;text-align:center;color:var(--muted);line-height:1.6}
+
+.composer{
+ padding:10px 14px;border-top:1px solid var(--border);background:var(--surface);
+ display:flex;align-items:center;gap:8px;
+}
+.composer input{
+ flex:1;min-width:0;height:40px;border-radius:11px;
+ background:var(--panel);border:1px solid var(--border);color:var(--text);
+ padding:0 13px;outline:none;
+}
+.composer input:focus{border-color:var(--accent)}
+.send-btn{
+ width:40px;height:40px;border-radius:11px;border:0;
+ background:var(--accent);color:#fff;font-weight:700;
+}
+.send-btn:disabled{opacity:.45;cursor:not-allowed}
+
+.welcome{
+ margin:auto;text-align:center;padding:24px;max-width:360px;
+ display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.welcome-logo{
+ width:56px;height:56px;border-radius:16px;
+ background:var(--accent-soft);border:1px solid rgba(59,130,246,.4);
+ color:#7cb2ff;font-size:26px;font-weight:800;
+ display:flex;align-items:center;justify-content:center;
+}
+.welcome p{color:var(--muted)}
+.welcome span{font-size:13px;color:var(--muted)}
+.primary-btn{
+ background:var(--accent);color:#fff;border:0;border-radius:11px;
+ padding:11px 16px;font-weight:600;
+}
+.primary-btn.full{width:100%;margin-top:8px}
+
+/* Права панель */
+.right-panel{
+ background:var(--surface);border-left:1px solid var(--border);
+ display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:10px;
+}
+.right-brand{font-weight:800;font-size:20px;color:#7cb2ff}
+.right-rule{width:28px;height:1px;background:var(--border);margin:2px 0}
+.right-icon{
+ width:40px;height:40px;border-radius:11px;border:1px solid transparent;
+ background:transparent;color:var(--muted);font-size:17px;
+ display:inline-flex;align-items:center;justify-content:center;
+}
+.right-icon:hover,.right-icon.active{
+ background:var(--accent-soft);color:#7cb2ff;border-color:rgba(59,130,246,.35);
+}
+.right-spacer{flex:1}
+
+/* Модалка та тост */
+.toast{
+ position:fixed;bottom:84px;left:50%;transform:translateX(-50%);
+ background:var(--panel2);border:1px solid var(--border);color:var(--text);
+ padding:10px 14px;border-radius:12px;z-index:60;
+ display:flex;align-items:center;gap:10px;box-shadow:0 10px 26px rgba(0,0,0,.5);
+}
+.toast button{background:none;border:0;color:var(--muted);font-size:15px}
+
+.modal-backdrop{
+ position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;
+ display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.modal{
+ position:relative;width:100%;max-width:410px;
+ background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:22px;
+}
+.modal-close{
+ position:absolute;top:14px;right:14px;background:var(--panel2);
+ border:1px solid var(--border);color:var(--text);width:32px;height:32px;border-radius:9px;
+}
+.modal h2{margin-bottom:6px;font-size:19px}
+.modal p{color:var(--muted);font-size:13px;margin-bottom:14px}
+.modal label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#cfd4de;margin-bottom:12px}
+.modal input,.modal select{
+ height:40px;border-radius:10px;background:var(--surface);border:1px solid var(--border);
+ color:var(--text);padding:0 12px;outline:none;
+}
+
+.story-viewer{
+ position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:55;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:16px;
+}
+.viewer-close{
+ position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:11px;
+ background:var(--panel2);border:1px solid var(--border);color:#fff;font-size:18px;
+}
+.viewer-art{
+ width:100%;max-width:340px;aspect-ratio:9/14;border-radius:22px;
+ padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ text-align:center;gap:12px;border:1px solid rgba(255,255,255,.16);
+}
+.viewer-art.rose{background:linear-gradient(160deg,#5b2338,#1c1624)}
+.viewer-art.plum{background:linear-gradient(160deg,#3b2759,#161824)}
+.viewer-art.slate{background:linear-gradient(160deg,#233247,#14181f)}
+.viewer-art>span{
+ width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);
+ display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;
+}
+.viewer-art b{font-size:18px}
+.viewer-art small{color:#cfd4de}
+.viewer-bottom{
+ display:flex;align-items:center;gap:10px;color:#cfd4de;font-size:13px;
+}
+.viewer-bottom button{
+ background:var(--panel2);border:1px solid var(--border);color:#ff6b81;
+ width:36px;height:36px;border-radius:50%;font-size:16px;
+}
+
+.tg-mobile-dock{display:none}
+
+@media(max-width:720px){
+ .shell{grid-template-columns:1fr}
+ .right-panel{display:none}
+ .mobile-hide{display:none!important}
+ .back-btn{display:inline-flex}
+ .conversation{padding-bottom:74px}
+ .sidebar{padding-bottom:74px}
+ .tg-mobile-dock{
+  position:fixed;left:12px;right:12px;bottom:12px;z-index:40;
+  display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:4px;
+  padding:5px;border-radius:36px;
+  background:rgba(28,31,38,.82);
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 12px 32px rgba(0,0,0,.65);
+ }
+ .tg-mobile-dock button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 4px;border:0;border-radius:30px;background:transparent;
+  color:#d6dae2;font-size:11px;font-weight:500;
+ }
+ .tg-mobile-dock button.active{
+  background:rgba(12,14,18,.9);color:#fff;
+ }
+ .dock-icon-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;font-size:18px}
+ .dock-badge{
+  position:absolute;top:-6px;right:-12px;padding:1px 5px;border-radius:999px;
+  background:var(--danger);color:#fff;font-size:10px;font-weight:700;font-style:normal;
+ }
+ .dock-avatar-mini{
+  width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--panel2);border:1.5px solid var(--accent);color:var(--text);font-size:11px;font-weight:700;
+ }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+const SUPABASE_URL = "https://nqnbulartibpniyatbzx.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_8t2QH4N8Nr_PicuztjZoUg_MmX1WNTf";
+const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+const PROFILE_KINDS = ["Особистий", "Автор / Канал", "Бізнес"];
+const META_KEY = "shepit_html_messenger_meta_v3";
+const FRIENDS_KEY = "shepit_html_friends_v1";
+
+function esc(s){
+ return String(s ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function normalizeNick(raw){
+ const cleaned = String(raw ?? "").trim().replace(/^@+/, "").replace(/\s+/g, "_").toLowerCase();
+ return cleaned ? "@" + cleaned : "";
+}
+
+function loadMeta(){
+ try{
+  const raw = JSON.parse(localStorage.getItem(META_KEY) || "null");
+  const kind = PROFILE_KINDS.includes(raw?.kind) ? raw.kind : "Особистий";
+  return {
+   name: typeof raw?.name === "string" && raw.name.trim() ? raw.name.trim() : "Користувач SHEPIT",
+   altTg: normalizeNick(raw?.altTg || ""),
+   kind,
+   bio: typeof raw?.bio === "string" ? raw.bio : ""
+  };
+ }catch{
+  return { name:"Користувач SHEPIT", altTg:"", kind:"Особистий", bio:"" };
+ }
+}
+
+function loadFriends(){
+ try{
+  const raw = JSON.parse(localStorage.getItem(FRIENDS_KEY) || "null");
+  if(Array.isArray(raw) && raw.length){
+   return raw.filter(f => f && f.nick);
+  }
+ }catch{}
+ return [
+  { id: "f_1", name: "Марія", nick: "@mariya_tg", kind: "Особистий" },
+  { id: "f_2", name: "Олександр", nick: "@sasha_channel", kind: "Автор / Канал" }
+ ];
+}
+
+const state = {
+ profile: loadMeta(),
+ friends: loadFriends(),
+ userId: null,
+ activeId: 1,
+ query: "",
+ draft: "",
+ tab: "chats", // "chats" | "calls" | "settings" | "friends"
+ modal: null, // null | "chat" | "story" | "profile" | "friend"
+ newName: "",
+ newAltTg: "",
+ newKind: "Особистий",
+ friendNick: "",
+ friendName: "",
+ friendKind: "Особистий",
+ storyCaption: "",
+ storyFileName: "",
+ activeStory: null,
+ notice: "",
+ chats: [
+  {
+   id: 1, name: "Марія", initials: "М", kind: "Особистий", altTg: "@mariya_tg",
+   preview: "Побачимось завтра 🌙", time: "18:24", unread: 2,
+   messages: [
+    { id: 1, text: "Привіт! Як пройшов день?", mine: false, time: "18:20" },
+    { id: 2, text: "Добре, дякую! А в тебе?", mine: true, time: "18:22" },
+    { id: 3, text: "Побачимось завтра 🌙", mine: false, time: "18:24" }
+   ]
+  },
+  {
+   id: 2, name: "Олександр", initials: "О", kind: "Автор / Канал", altTg: "@sasha_channel",
+   preview: "Надіслав фото", time: "17:51", unread: 0,
+   messages: [{ id: 1, text: "Глянь, яке гарне місце знайшов.", mine: false, time: "17:51" }]
+  },
+  {
+   id: 3, name: "Друзі", initials: "Д", kind: "Бізнес", altTg: "@druzi_hub",
+   preview: "Хто сьогодні вільний?", time: "16:08", unread: 0,
+   messages: [{ id: 1, text: "Хто сьогодні вільний?", mine: false, time: "16:08" }]
+  }
+ ],
+ stories: [
+  { id: 1, name: "Марія", initials: "М", caption: "Тихий вечір ✨", color: "rose" },
+  { id: 2, name: "Олександр", initials: "О", caption: "Прогулянка містом", color: "plum" },
+  { id: 3, name: "Андрій", initials: "А", caption: "Новий день", color: "slate" }
+ ]
+};
+
+function saveMeta(){ localStorage.setItem(META_KEY, JSON.stringify(state.profile)); }
+function saveFriends(){ localStorage.setItem(FRIENDS_KEY, JSON.stringify(state.friends)); }
+
+function nameWithKind(name, kind){
+ return `${esc(name || "Користувач")} <span class="kind-paren">(${esc(kind || "Особистий")})</span>`;
+}
+
+function setNotice(msg){ state.notice = msg; render(); }
+
+function openProfileModal(){
+ state.modal = "profile";
+ render();
+}
+
+function openFriendModal(){
+ state.modal = "friend";
+ render();
+}
+
+function openChatWithFriend(friend){
+ const existing = state.chats.find(c =>
+  (c.altTg && normalizeNick(c.altTg) === friend.nick) ||
+  c.name.toLowerCase() === friend.name.toLowerCase()
+ );
+ if(existing){
+  state.activeId = existing.id;
+  existing.unread = 0;
+  existing.altTg = friend.nick;
+  existing.kind = friend.kind || existing.kind || "Особистий";
+ }else{
+  const id = Date.now();
+  state.chats.unshift({
+   id,
+   name: friend.name,
+   initials: (friend.name[0] || friend.nick[1] || "Д").toUpperCase(),
+   kind: friend.kind || "Особистий",
+   altTg: friend.nick,
+   preview: "Новий чат з другом",
+   time: "зараз",
+   unread: 0,
+   messages: []
+  });
+  state.activeId = id;
+ }
+ state.tab = "chats";
+ render();
+}
+
+function $(id){ return document.getElementById(id); }
+
+function render(){
+ const activeChat = state.chats.find(c => String(c.id) === String(state.activeId)) ?? null;
+ const q = state.query.trim().toLowerCase();
+
+ const filteredChats = q
+  ? state.chats.filter(c =>
+     c.name.toLowerCase().includes(q) ||
+     (c.altTg || "").toLowerCase().includes(q) ||
+     (c.kind || "").toLowerCase().includes(q)
+    )
+  : state.chats;
+
+ const filteredFriends = q
+  ? state.friends.filter(f =>
+     f.name.toLowerCase().includes(q) ||
+     f.nick.toLowerCase().includes(q) ||
+     (f.kind || "").toLowerCase().includes(q)
+    )
+  : state.friends;
+
+ const totalUnread = state.chats.reduce((s, c) => s + (c.unread || 0), 0);
+ const myInitials = ((state.profile.name || "Я").trim()[0] || "Я").toUpperCase();
+
+ $("root").innerHTML = `
+  <div class="shell">
+   <aside class="sidebar ${activeChat ? "mobile-hide" : ""}">
+    <div class="brand-row">
+     <div class="brand-mark">ш</div>
+     <div class="brand">ШЕПІТ<span>PRIVATE MESSENGER</span></div>
+     <button class="icon-btn" id="btnQuickAddFriend" title="Додати друга за псевдонімом">➕</button>
+     <button class="icon-btn" id="btnTopProfile" title="Профіль">👤</button>
+    </div>
+
+    <div class="search-wrap">
+     <span>🔍</span>
+     <input id="searchInput" value="${esc(state.query)}" placeholder="Пошук за ім'ям або @псевдонімом">
+    </div>
+
+    <div class="side-tabs">
+     <button class="${state.tab === "chats" ? "selected" : ""}" data-tab="chats">💬 Чати</button>
+     <button class="${state.tab === "friends" ? "selected" : ""}" data-tab="friends">👥 Друзі (${state.friends.length})</button>
+     <button class="${state.tab === "settings" ? "selected" : ""}" data-tab="settings">⚙ Налаштування</button>
+    </div>
+
+    ${state.tab === "chats" ? `
+     <section class="stories-section">
+      <div class="section-heading">
+       <span>ІСТОРІЇ</span>
+       <button class="text-button" id="btnAddStory">+ Додати</button>
+      </div>
+      <div class="story-strip">
+       <button class="story" id="btnStoryRing">
+        <span class="story-ring add-ring">+</span>
+        <small>Моя</small>
+       </button>
+       ${state.stories.map(s => `
+        <button class="story" data-story="${s.id}">
+         <span class="story-ring ${esc(s.color)}">${esc(s.initials)}</span>
+         <small>${esc(s.name)}</small>
+        </button>
+       `).join("")}
+      </div>
+     </section>
+
+     <div class="section-heading chats-heading">
+      <span>ПОВІДОМЛЕННЯ</span>
+      <button class="icon-btn" id="btnNewChat" title="Новий чат">＋</button>
+     </div>
+
+     <div class="chat-list">
+      ${filteredChats.length ? filteredChats.map(c => `
+       <button class="chat-row ${activeChat && String(activeChat.id) === String(c.id) ? "active" : ""}" data-chat="${esc(c.id)}">
+        <div class="avatar">${esc(c.initials)}</div>
+        <span class="chat-meta">
+         <b>${nameWithKind(c.name, c.kind)}</b>
+         <small>${c.altTg ? esc(c.altTg) + " · " : ""}${esc(c.preview)}</small>
+        </span>
+        <span class="chat-time">
+         ${esc(c.time)}
+         ${c.unread ? `<i>${c.unread}</i>` : ""}
+        </span>
+       </button>
+      `).join("") : `
+       <div class="empty-panel">
+        <b>Нічого не знайдено</b>
+        <span>Спробуй інший запит або додай друга за псевдонімом.</span>
+       </div>
+      `}
+     </div>
+    ` : ""}
+
+    ${state.tab === "friends" ? `
+     <div class="friends-toolbar">
+      <b>Друзі за псевдонімом</b>
+      <button class="add-friend-btn" id="btnOpenFriendModal">+ За псевдонімом</button>
+     </div>
+     <div class="chat-list">
+      ${filteredFriends.length ? filteredFriends.map(f => `
+       <div class="friend-card">
+        <div class="avatar">${esc((f.name[0] || f.nick[1] || "Д").toUpperCase())}</div>
+        <span class="chat-meta">
+         <b>${nameWithKind(f.name, f.kind)}</b>
+         <small>${esc(f.nick)}</small>
+        </span>
+        <div class="friend-actions">
+         <button class="mini-btn primary" data-friend-chat="${esc(f.id)}">Чат</button>
+         <button class="mini-btn danger" data-friend-del="${esc(f.id)}" title="Видалити з друзів">✕</button>
+        </div>
+       </div>
+      `).join("") : `
+       <div class="empty-panel">
+        <b>Список друзів порожній</b>
+        <span>Натисни «+ За псевдонімом», щоб додати друга.</span>
+        <button class="primary-btn" id="btnEmptyAddFriend">+ Додати друга</button>
+       </div>
+      `}
+     </div>
+    ` : ""}
+
+    ${state.tab === "settings" ? `
+     <div class="settings-list">
+      <button id="btnSetProfile">👤 Профіль (${esc(state.profile.kind)})</button>
+      <button id="btnOpenFriendModal2">➕ Додати друга за псевдонімом</button>
+      <button id="btnSetPrivacy">🛡 Приватність</button>
+      <button id="btnSetNotifs">🔔 Сповіщення</button>
+      <button id="btnLogout">↪ Вийти</button>
+      <p class="connection">${sb ? "Supabase: ключі знайдено" : "Supabase: ще не підключено"}</p>
+     </div>
+    ` : ""}
+
+    <div class="sidebar-footer">
+     <span class="online-dot"></span>
+     <span>SHEPIT · ${nameWithKind(state.profile.name, state.profile.kind)}</span>
+    </div>
+   </aside>
+
+   <main class="conversation ${!activeChat ? "mobile-hide" : ""}">
+    ${activeChat ? `
+     <header class="chat-header">
+      <button class="icon-btn back-btn" id="btnBack">←</button>
+      <div class="avatar">${esc(activeChat.initials)}</div>
+      <div class="header-person">
+       <b>${nameWithKind(activeChat.name, activeChat.kind)}</b>
+       <small>${activeChat.altTg ? esc(activeChat.altTg) + " · SHEPIT" : "SHEPIT"}</small>
+      </div>
+      <div class="header-actions">
+       <button class="icon-btn" id="btnCall">📞</button>
+       <button class="icon-btn" id="btnVideo">🎥</button>
+       <button class="icon-btn" id="btnMore">•••</button>
+      </div>
+     </header>
+
+     <div class="encryption-note">🛡 Демонстраційний режим: шифрування ще не підключено.</div>
+
+     <div class="message-area" id="msgArea">
+      <div class="date-label">СЬОГОДНІ</div>
+      ${activeChat.messages.length ? activeChat.messages.map(m => `
+       <div class="message ${m.mine ? "mine" : ""}">
+        <div>${esc(m.text)}</div>
+        <time>${esc(m.time)}${m.mine ? " ✓" : ""}</time>
+       </div>
+      `).join("") : `
+       <div class="empty-chat">Це початок вашої розмови.<br>Напиши перше повідомлення.</div>
+      `}
+     </div>
+
+     <form class="composer" id="msgForm">
+      <button type="button" class="icon-btn" id="btnAttach">📎</button>
+      <input id="draftInput" value="${esc(state.draft)}" placeholder="Написати повідомлення...">
+      <button type="button" class="icon-btn" id="btnEmoji">🙂</button>
+      <button class="send-btn" id="btnSend" ${state.draft.trim() ? "" : "disabled"}>➤</button>
+     </form>
+    ` : `
+     <div class="welcome">
+      <div class="welcome-logo">ш</div>
+      <h1>ШЕПІТ</h1>
+      <p>Тут починаються тихі розмови.</p>
+      <span>Обери чат, створи новий або додай друга за псевдонімом.</span>
+      <button class="primary-btn" id="btnWelcomeChat">+ Новий чат</button>
+     </div>
+    `}
+   </main>
+
+   <aside class="right-panel">
+    <div class="right-brand">ш</div>
+    <div class="right-rule"></div>
+    <button class="right-icon ${state.tab === "chats" ? "active" : ""}" data-tab="chats" title="Чати">💬</button>
+    <button class="right-icon" id="btnRightStory" title="Історії">🖼</button>
+    <button class="right-icon ${state.tab === "friends" ? "active" : ""}" data-tab="friends" title="Друзі">👥</button>
+    <div class="right-spacer"></div>
+    <button class="right-icon ${state.tab === "settings" ? "active" : ""}" data-tab="settings" title="Налаштування">🛡</button>
+    <button class="right-icon" id="btnRightProfile" title="Профіль">👤</button>
+   </aside>
+
+   <nav class="tg-mobile-dock" aria-label="Навігація">
+    <button type="button" id="dockContacts" class="${state.tab === "friends" ? "active" : ""}">
+     <span class="dock-icon-wrap">👥</span>
+     <span>Друзі</span>
+    </button>
+    <button type="button" id="dockAddFriend" class="${state.modal === "friend" ? "active" : ""}">
+     <span class="dock-icon-wrap">➕</span>
+     <span>Псевдонім</span>
+    </button>
+    <button type="button" id="dockChats" class="${state.tab === "chats" ? "active" : ""}">
+     <span class="dock-icon-wrap">💬${totalUnread > 0 ? `<i class="dock-badge">${totalUnread}</i>` : ""}</span>
+     <span>Чати</span>
+    </button>
+    <button type="button" id="dockProfile" class="${state.modal === "profile" ? "active" : ""}">
+     <span class="dock-avatar-mini">${esc(myInitials)}</span>
+     <span>Профіль</span>
+    </button>
+   </nav>
+  </div>
+
+  ${state.notice ? `
+   <div class="toast">
+    <span>${esc(state.notice)}</span>
+    <button id="btnCloseNotice">✕</button>
+   </div>
+  ` : ""}
+
+  ${state.modal ? `
+   <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+     <button class="modal-close" id="btnCloseModal">✕</button>
+
+     ${state.modal === "friend" ? `
+      <form id="friendForm">
+       <h2>Додати в друзі за псевдонімом</h2>
+       <p>Введи псевдонім друга (наприклад, @lilia_tg або lilia_tg).</p>
+       <label>Псевдонім друга
+        <input id="friendNickInput" autoFocus value="${esc(state.friendNick)}" placeholder="@псевдонім">
+       </label>
+       <label>Ім'я (необов'язково)
+        <input id="friendNameInput" value="${esc(state.friendName)}" placeholder="Наприклад, Ліля">
+       </label>
+       <label>Тип профілю
+        <select id="friendKindInput">
+         ${PROFILE_KINDS.map(k => `<option value="${esc(k)}" ${state.friendKind === k ? "selected" : ""}>(${esc(k)})</option>`).join("")}
+        </select>
+       </label>
+       <button class="primary-btn full" type="submit">Додати в друзі</button>
+      </form>
+     ` : ""}
+
+     ${state.modal === "chat" ? `
+      <form id="chatForm">
+       <h2>Новий чат</h2>
+       <p>Створи нову розмову.</p>
+       <label>Ім'я співрозмовника
+        <input id="newChatName" autoFocus value="${esc(state.newName)}" placeholder="Наприклад, Олена">
+       </label>
+       <label>Псевдонім / Ім'я під інший Telegram
+        <input id="newChatAltTg" value="${esc(state.newAltTg)}" placeholder="Наприклад, @olena_tg">
+       </label>
+       <label>Тип профілю
+        <select id="newChatKind">
+         ${PROFILE_KINDS.map(k => `<option value="${esc(k)}" ${state.newKind === k ? "selected" : ""}>(${esc(k)})</option>`).join("")}
+        </select>
+       </label>
+       <button class="primary-btn full" type="submit">Створити чат</button>
+      </form>
+     ` : ""}
+
+     ${state.modal === "story" ? `
+      <form id="storyForm">
+       <h2>Нова історія</h2>
+       <p>Історії SHEPIT задумано публічними для всіх користувачів.</p>
+       <label>Фото або відео
+        <input type="file" id="storyFileInput" accept="image/*,video/*">
+       </label>
+       <label>Підпис
+        <input id="storyCaptionInput" value="${esc(state.storyCaption)}" placeholder="Що нового?">
+       </label>
+       <button class="primary-btn full" type="submit" ${state.storyFileName ? "" : "disabled"}>Опублікувати в демо</button>
+      </form>
+     ` : ""}
+
+     ${state.modal === "profile" ? `
+      <form id="profileForm">
+       <h2>Профіль</h2>
+       <p>${nameWithKind(state.profile.name, state.profile.kind)}</p>
+       <label>Ім'я
+        <input id="editNameInput" value="${esc(state.profile.name)}">
+       </label>
+       <label>Мій псевдонім / Ім'я під інший Telegram
+        <input id="editAltTgInput" value="${esc(state.profile.altTg)}" placeholder="Наприклад, @my_alt_tg">
+       </label>
+       <label>Тип профілю
+        <select id="editKindInput">
+         ${PROFILE_KINDS.map(k => `<option value="${esc(k)}" ${state.profile.kind === k ? "selected" : ""}>(${esc(k)})</option>`).join("")}
+        </select>
+       </label>
+       <label>Про себе
+        <input id="editBioInput" value="${esc(state.profile.bio)}" placeholder="Кілька слів про себе">
+       </label>
+       <button class="primary-btn full" type="submit">Зберегти</button>
+      </form>
+     ` : ""}
+    </div>
+   </div>
+  ` : ""}
+
+  ${state.activeStory ? `
+   <div class="story-viewer" id="storyViewer">
+    <button class="viewer-close" id="btnCloseViewer">✕</button>
+    <div class="viewer-art ${esc(state.activeStory.color)}">
+     <span>${esc(state.activeStory.initials)}</span>
+     <b>${esc(state.activeStory.caption)}</b>
+     <small>${esc(state.activeStory.name)} · історія</small>
+    </div>
+    <div class="viewer-bottom">
+     👁 Демонстраційний перегляд
+     <button id="btnLikeStory">♥</button>
+    </div>
+   </div>
+  ` : ""}
+ `;
+
+ bindEvents();
+ const area = $("msgArea");
+ if(area) area.scrollTop = area.scrollHeight;
+}
+
+function bindEvents(){
+ if($("btnTopProfile")) $("btnTopProfile").onclick = openProfileModal;
+ if($("btnRightProfile")) $("btnRightProfile").onclick = openProfileModal;
+ if($("btnSetProfile")) $("btnSetProfile").onclick = openProfileModal;
+ if($("dockProfile")) $("dockProfile").onclick = openProfileModal;
+
+ if($("btnQuickAddFriend")) $("btnQuickAddFriend").onclick = openFriendModal;
+ if($("btnOpenFriendModal")) $("btnOpenFriendModal").onclick = openFriendModal;
+ if($("btnOpenFriendModal2")) $("btnOpenFriendModal2").onclick = openFriendModal;
+ if($("btnEmptyAddFriend")) $("btnEmptyAddFriend").onclick = openFriendModal;
+ if($("dockAddFriend")) $("dockAddFriend").onclick = openFriendModal;
+
+ if($("searchInput")) $("searchInput").oninput = e => { state.query = e.target.value; render(); };
+
+ document.querySelectorAll("[data-tab]").forEach(btn => {
+  btn.onclick = () => { state.tab = btn.dataset.tab; render(); };
+ });
+
+ document.querySelectorAll("[data-friend-chat]").forEach(btn => {
+  btn.onclick = () => {
+   const friend = state.friends.find(f => String(f.id) === btn.dataset.friendChat);
+   if(friend) openChatWithFriend(friend);
+  };
+ });
+
+ document.querySelectorAll("[data-friend-del]").forEach(btn => {
+  btn.onclick = () => {
+   const target = state.friends.find(f => String(f.id) === btn.dataset.friendDel);
+   state.friends = state.friends.filter(f => String(f.id) !== btn.dataset.friendDel);
+   saveFriends();
+   render();
+   if(target) setNotice(`Видалено з друзів: ${target.nick}`);
+  };
+ });
+
+ if($("btnAddStory")) $("btnAddStory").onclick = () => { state.modal = "story"; render(); };
+ if($("btnStoryRing")) $("btnStoryRing").onclick = () => { state.modal = "story"; render(); };
+ if($("btnRightStory")) $("btnRightStory").onclick = () => { state.modal = "story"; render(); };
+
+ document.querySelectorAll("[data-story]").forEach(btn => {
+  btn.onclick = () => {
+   state.activeStory = state.stories.find(s => String(s.id) === btn.dataset.story) || null;
+   render();
+  };
+ });
+
+ if($("btnNewChat")) $("btnNewChat").onclick = () => { state.modal = "chat"; render(); };
+ if($("btnWelcomeChat")) $("btnWelcomeChat").onclick = () => { state.modal = "chat"; render(); };
+
+ document.querySelectorAll("[data-chat]").forEach(btn => {
+  btn.onclick = () => {
+   state.activeId = btn.dataset.chat;
+   state.chats = state.chats.map(c => String(c.id) === String(state.activeId) ? { ...c, unread: 0 } : c);
+   render();
+  };
+ });
+
+ if($("btnBack")) $("btnBack").onclick = () => { state.activeId = null; render(); };
+ if($("btnCall")) $("btnCall").onclick = () => setNotice("Потрібно підключити WebRTC.");
+ if($("btnVideo")) $("btnVideo").onclick = () => setNotice("Потрібно підключити WebRTC.");
+ if($("btnMore")) $("btnMore").onclick = () => setNotice("Додаткові дії чату скоро з'являться.");
+ if($("btnAttach")) $("btnAttach").onclick = () => setNotice("Вкладення підключимо через Supabase Storage.");
+ if($("btnEmoji")) $("btnEmoji").onclick = () => { state.draft += " 🙂"; render(); };
+ if($("btnSetPrivacy")) $("btnSetPrivacy").onclick = () => setNotice("Налаштування приватності");
+ if($("btnSetNotifs")) $("btnSetNotifs").onclick = () => setNotice("Налаштування сповіщень");
+ if($("btnLogout")) $("btnLogout").onclick = async () => {
+  if(sb) await sb.auth.signOut();
+  setNotice("Вихід виконано.");
+ };
+
+ if($("dockContacts")) $("dockContacts").onclick = () => { state.tab = "friends"; render(); };
+ if($("dockChats")) $("dockChats").onclick = () => {
+  state.tab = "chats";
+  if(state.activeId === null && state.chats[0]) state.activeId = state.chats[0].id;
+  render();
+ };
+
+ if($("draftInput")){
+  $("draftInput").oninput = e => {
+   state.draft = e.target.value;
+   if($("btnSend")) $("btnSend").disabled = !state.draft.trim();
+  };
+ }
+
+ if($("msgForm")){
+  $("msgForm").onsubmit = async e => {
+   e.preventDefault();
+   const text = state.draft.trim();
+   const chat = state.chats.find(c => String(c.id) === String(state.activeId));
+   if(!text || !chat) return;
+   const now = new Date().toLocaleTimeString("uk-UA", { hour:"2-digit", minute:"2-digit" });
+   chat.preview = text;
+   chat.time = now;
+   chat.unread = 0;
+   chat.messages.push({ id: Date.now(), text, mine: true, time: now });
+   state.draft = "";
+   render();
+   if(sb && state.userId){
+    try{ await sb.from("messages").insert({ sender_id: state.userId, chat_id: String(chat.id), content: text }); }catch{}
+   }
+  };
+ }
+
+ if($("btnCloseNotice")) $("btnCloseNotice").onclick = () => { state.notice = ""; render(); };
+
+ if($("modalBackdrop")) $("modalBackdrop").onclick = e => {
+  if(e.target.id === "modalBackdrop"){ state.modal = null; render(); }
+ };
+ if($("btnCloseModal")) $("btnCloseModal").onclick = () => { state.modal = null; render(); };
+
+ if($("friendForm")){
+  $("friendForm").onsubmit = async e => {
+   e.preventDefault();
+   const nick = normalizeNick($("friendNickInput")?.value || "");
+   if(!nick){
+    setNotice("Введи псевдонім друга, наприклад @lilia_tg.");
+    return;
+   }
+   const rawName = ($("friendNameInput")?.value || "").trim();
+   const kind = PROFILE_KINDS.includes($("friendKindInput")?.value) ? $("friendKindInput").value : "Особистий";
+   let name = rawName || nick.slice(1);
+
+   if(sb){
+    try{
+     const { data: found } = await sb
+      .from("profiles")
+      .select("id, name")
+      .ilike("name", nick.slice(1))
+      .maybeSingle();
+     if(found?.name && !rawName){
+      name = String(found.name);
+     }
+    }catch{}
+   }
+
+   const already = state.friends.find(f => f.nick.toLowerCase() === nick.toLowerCase());
+   if(already){
+    already.name = name;
+    already.kind = kind;
+   }else{
+    state.friends.unshift({
+     id: "f_" + Date.now(),
+     name,
+     nick,
+     kind
+    });
+   }
+
+   saveFriends();
+   state.friendNick = "";
+   state.friendName = "";
+   state.friendKind = "Особистий";
+   state.modal = null;
+   state.tab = "friends";
+   render();
+   setNotice(`Додано в друзі: ${name} (${nick})`);
+  };
+ }
+
+ if($("chatForm")){
+  $("chatForm").onsubmit = e => {
+   e.preventDefault();
+   const name = ($("newChatName")?.value || "").trim();
+   if(!name) return;
+   const altTg = normalizeNick($("newChatAltTg")?.value || "");
+   const kind = PROFILE_KINDS.includes($("newChatKind")?.value) ? $("newChatKind").value : "Особистий";
+   const id = Date.now();
+   state.chats.unshift({
+    id, name, initials: name[0].toUpperCase(), kind, altTg,
+    preview: "Новий чат", time: "зараз", unread: 0, messages: []
+   });
+   state.activeId = id;
+   state.newName = ""; state.newAltTg = ""; state.newKind = "Особистий";
+   state.modal = null; state.tab = "chats";
+   render();
+  };
+ }
+
+ if($("storyFileInput")){
+  $("storyFileInput").onchange = e => {
+   state.storyFileName = e.target.files?.[0]?.name || "";
+   render();
+  };
+ }
+ if($("storyCaptionInput")){
+  $("storyCaptionInput").oninput = e => { state.storyCaption = e.target.value; };
+ }
+ if($("storyForm")){
+  $("storyForm").onsubmit = e => {
+   e.preventDefault();
+   if(!state.storyFileName) return;
+   const initials = ((state.profile.name || "Я").trim()[0] || "Я").toUpperCase();
+   state.stories.unshift({
+    id: Date.now(),
+    name: `${state.profile.name} (${state.profile.kind})`,
+    initials,
+    caption: state.storyCaption.trim() || state.storyFileName,
+    color: "rose"
+   });
+   state.storyCaption = ""; state.storyFileName = ""; state.modal = null;
+   render();
+   setNotice("Історію додано локально. Для публікації всім потрібен Supabase Storage.");
+  };
+ }
+
+ if($("profileForm")){
+  $("profileForm").onsubmit = async e => {
+   e.preventDefault();
+   const name = ($("editNameInput")?.value || "").trim() || "Користувач SHEPIT";
+   const altTg = normalizeNick($("editAltTgInput")?.value || "");
+   const kind = PROFILE_KINDS.includes($("editKindInput")?.value) ? $("editKindInput").value : "Особистий";
+   const bio = ($("editBioInput")?.value || "").trim();
+   state.profile = { name, altTg, kind, bio };
+   saveMeta();
+   state.modal = null;
+   render();
+   if(sb && state.userId){
+    try{ await sb.from("profiles").update({ name }).eq("id", state.userId); }catch{}
+   }
+   setNotice(`Профіль збережено: ${name} (${kind})`);
+  };
+ }
+
+ if($("btnCloseViewer")) $("btnCloseViewer").onclick = () => { state.activeStory = null; render(); };
+ if($("storyViewer")) $("storyViewer").onclick = e => {
+  if(e.target.id === "storyViewer"){ state.activeStory = null; render(); }
+ };
+ if($("btnLikeStory")) $("btnLikeStory").onclick = () => setNotice("Реакції підключимо до бази.");
+}
+
+async function initSupabase(){
+ if(!sb) return;
+ try{
+  const { data } = await sb.auth.getSession();
+  const uid = data?.session?.user?.id || null;
+  state.userId = uid;
+  if(uid){
+   const { data: prof } = await sb.from("profiles").select("id, name").eq("id", uid).maybeSingle();
+   if(prof?.name){
+    state.profile.name = prof.name;
+    saveMeta();
+    render();
+   }
+  }
+  const { data: remoteProfiles } = await sb.from("profiles").select("id, name").limit(30);
+  if(Array.isArray(remoteProfiles) && remoteProfiles.length){
+   const known = new Set(state.chats.map(c => c.name.toLowerCase()));
+   remoteProfiles.forEach((p, idx) => {
+    if(p.id !== uid && p.name && !known.has(String(p.name).toLowerCase())){
+     state.chats.push({
+      id: `sb_${p.id ?? idx}`,
+      name: String(p.name),
+      initials: String(p.name).trim()[0]?.toUpperCase() || "К",
+      kind: "Особистий",
+      altTg: "",
+      preview: "Профіль із Supabase",
+      time: "онлайн",
+      unread: 0,
+      messages: []
+     });
+    }
+   });
+   render();
+  }
+ }catch{}
+}
+
+render();
+initSupabase();
+</script>
+</body>
+</html>
