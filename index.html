@@ -916,3 +916,151 @@ input:focus,textarea:focus,select:focus{border-color:var(--ac)}
 </script>
 </body>
 </html>
+<!-- 1. ВСТАВИТИ У <style> -->
+<style>
+  #authGate{
+    position:fixed;inset:0;z-index:9999;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;background:var(--bg,#0d0e12);color:var(--fg,#f5f6fa);
+  }
+  #authGate.hidden{display:none}
+  .auth-card{
+    width:100%;max-width:400px;background:var(--sf,#161922);
+    border:1px solid var(--ln,#232631);border-radius:16px;padding:20px;
+  }
+  .auth-tabs{display:flex;gap:8px;margin-bottom:16px}
+  .auth-tab{
+    flex:1;padding:10px;border-radius:10px;border:1px solid var(--ln,#232631);
+    background:transparent;color:inherit;cursor:pointer;font-weight:600;
+  }
+  .auth-tab.active{background:var(--ac,#5865f2);color:#fff;border-color:transparent}
+  .auth-field{width:100%;padding:11px 12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--ln,#232631);background:var(--sf2,#1e2230);color:inherit}
+  .auth-submit{width:100%;padding:12px;border:0;border-radius:10px;background:var(--ac,#5865f2);color:#fff;font-weight:700;cursor:pointer}
+  .auth-msg{min-height:20px;margin-top:10px;font-size:13px;color:var(--err,#ff5c77)}
+</style>
+
+<!-- 2. ВСТАВИТИ ОДРАЗУ ПІСЛЯ <body> -->
+<div id="authGate">
+  <div class="auth-card">
+    <h2 style="margin:0 0 12px">Шепіт</h2>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" data-mode="register">Реєстрація</button>
+      <button type="button" class="auth-tab" data-mode="login">Вхід</button>
+    </div>
+
+    <form id="authForm">
+      <div id="regFields">
+        <input class="auth-field" id="authName" type="text" placeholder="Ім'я профілю">
+      </div>
+      <input class="auth-field" id="authHandle" type="text" placeholder="Нікнейм (наприклад, @anton)" required>
+      <input class="auth-field" id="authPass" type="password" placeholder="Пароль (мін. 4 символи)" required>
+      <button class="auth-submit" id="authSubmit" type="submit">Зареєструватися</button>
+      <div class="auth-msg" id="authMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. ВСТАВИТИ ПЕРЕД </body> -->
+<script>
+(function(){
+  const USERS_KEY = 'shepit_users_v1';
+  const SESSION_KEY = 'shepit_session_v1';
+  let mode = 'register';
+
+  const gate = document.getElementById('authGate');
+  const form = document.getElementById('authForm');
+  const regFields = document.getElementById('regFields');
+  const nameInput = document.getElementById('authName');
+  const handleInput = document.getElementById('authHandle');
+  const passInput = document.getElementById('authPass');
+  const submitBtn = document.getElementById('authSubmit');
+  const msgEl = document.getElementById('authMsg');
+
+  const normHandle = v => {
+    const clean = (v || '').trim().replace(/^@+/, '').toLowerCase();
+    return clean ? '@' + clean : '';
+  };
+  const getUsers = () => {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); }
+    catch { return {}; }
+  };
+  const saveUsers = u => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+
+  function syncUI(){
+    const isReg = mode === 'register';
+    regFields.style.display = isReg ? 'block' : 'none';
+    submitBtn.textContent = isReg ? 'Зареєструватися' : 'Увійти';
+    msgEl.textContent = '';
+  }
+
+  function applyUserToProfile(user){
+    // Підставляємо дані в поля профілю, якщо вони є на сторінці
+    const inputs = document.querySelectorAll('input, textarea');
+    inputs.forEach(el => {
+      const ph = (el.placeholder || '').toLowerCase();
+      if (ph.includes('ім') && user.name) el.value = user.name;
+    });
+    document.querySelectorAll('*').forEach(el => {
+      if (el.children.length === 0 && el.textContent && el.textContent.trim().startsWith('@')) {
+        el.textContent = user.handle;
+      }
+    });
+  }
+
+  document.querySelectorAll('.auth-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      syncUI();
+    });
+  });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const handle = normHandle(handleInput.value);
+    const pass = passInput.value;
+    const name = (nameInput.value || '').trim() || handle.slice(1);
+
+    if (!handle || handle.length < 2) {
+      msgEl.textContent = 'Вкажи коректний нікнейм.';
+      return;
+    }
+    if (pass.length < 4) {
+      msgEl.textContent = 'Пароль має містити щонайменше 4 символи.';
+      return;
+    }
+
+    const users = getUsers();
+    if (mode === 'register') {
+      if (users[handle]) {
+        msgEl.textContent = 'Такий нікнейм уже існує. Обери «Вхід».';
+        return;
+      }
+      users[handle] = { name, handle, pass };
+      saveUsers(users);
+      localStorage.setItem(SESSION_KEY, handle);
+      applyUserToProfile(users[handle]);
+      gate.classList.add('hidden');
+    } else {
+      const u = users[handle];
+      if (!u || u.pass !== pass) {
+        msgEl.textContent = 'Невірний нікнейм або пароль.';
+        return;
+      }
+      localStorage.setItem(SESSION_KEY, handle);
+      applyUserToProfile(u);
+      gate.classList.add('hidden');
+    }
+  });
+
+  const activeHandle = localStorage.getItem(SESSION_KEY);
+  const users = getUsers();
+  if (activeHandle && users[activeHandle]) {
+    applyUserToProfile(users[activeHandle]);
+    gate.classList.add('hidden');
+  } else {
+    gate.classList.remove('hidden');
+  }
+})();
+</script>
