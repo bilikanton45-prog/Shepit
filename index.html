@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Шепіт</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#121212;color:#ececec;font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+[hidden]{display:none!important}
+.screen{height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1b1b1b;border-bottom:1px solid #2d2d2d}
+header b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button{font:inherit;cursor:pointer;color:inherit;background:#2b2b2b;border:0;border-radius:999px;padding:8px 14px}
+.pri{background:var(--ac);color:var(--onac)}
+.lnk{background:none;color:#9a9a9a}
+.red{background:#e5484d;color:#fff}
+input{font:inherit;color:inherit;background:#232323;border:1px solid #2d2d2d;border-radius:12px;padding:12px;width:100%}
+input::placeholder{color:#6b6b6b}
+:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+#auth{padding:28px 20px;gap:10px;justify-content:center}
+#auth h1{margin:0;font-size:2.2rem;font-weight:600}
+#auth p{margin:0 0 14px;color:#9a9a9a}
+#aerr{color:#ff8a8a;min-height:1.4em;font-size:.9rem}
+#list input{margin:10px 14px;width:auto}
+#people{flex:1;overflow:auto}
+.p{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #1f1f1f;cursor:pointer}
+.av{width:44px;height:44px;border-radius:50%;background:var(--ac);display:grid;place-items:center;font-weight:600;flex:none}
+.p span{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ac)}
+.empty{color:#9a9a9a;text-align:center;padding:40px 20px}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:78%;padding:8px 12px;border-radius:18px;background:#2b2b2b;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.mine{background:var(--ac);align-self:flex-end;color:var(--onac)}
+.m time{display:block;font-size:.7rem;opacity:.6;text-align:right}
+#mf{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1b1b1b}
+#call{position:fixed;inset:0;background:#000;z-index:10;display:flex;flex-direction:column}
+#remote{flex:1;width:100%;min-height:0;object-fit:cover;background:#111}
+#local{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:96px;border-radius:12px;background:#222}
+#cinfo{position:absolute;top:30%;width:100%;text-align:center;font-size:1.3rem;pointer-events:none}
+#cbar{display:flex;justify-content:center;gap:14px;padding:18px 0 calc(18px + env(safe-area-inset-bottom));background:#000}
+#inc{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+#inc .av{width:84px;height:84px;font-size:2rem}
+#inc div.row{display:flex;gap:14px}
+#stories{display:flex;gap:14px;padding:12px 14px;overflow-x:auto;border-bottom:1px solid #1f1f1f}
+.st{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.75rem;color:#9a9a9a;flex:none;width:64px;background:none;padding:0;border-radius:0}
+.st .av{width:56px;height:56px;box-shadow:0 0 0 2px #121212,0 0 0 4px var(--ac)}
+.st.add .av{background:#2b2b2b;box-shadow:none;font-size:1.6rem}
+.st span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sv{position:fixed;inset:0;background:#000;z-index:12;display:flex;flex-direction:column}
+#simg{flex:1;min-height:0;width:100%;object-fit:contain}
+#sbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;background:linear-gradient(#000b,transparent)}
+#sbar b{flex:1;font-weight:600}
+#sbar small{color:#bbb}
+#scap{position:absolute;bottom:0;left:0;right:0;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);text-align:center}
+#list,#prof,#feed{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+#pbody{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 20px}
+#pav{width:110px;height:110px;font-size:2.6rem;cursor:pointer}
+#pname{text-align:center}
+#perr{color:#9a9a9a;min-height:1.4em;font-size:.9rem}
+#pbody .pri{width:100%}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-around;max-width:640px;margin:0 auto;background:#1b1b1b;border-top:1px solid #2d2d2d;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:5}
+.tab{background:none;color:#9a9a9a;flex:1;border-radius:0}
+.tab.on{color:var(--ac2);font-weight:600}
+.plusb{width:52px;height:52px;border-radius:50%;background:var(--ac);color:#fff;font-size:1.8rem;line-height:1;padding:0}
+#plus{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:640px;background:#1b1b1b;border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet button{padding:14px;border-radius:12px}
+#stories{flex:none}
+#feed{overflow:hidden}
+#posts{flex:1;overflow:auto}
+.post{border-bottom:1px solid #1f1f1f;padding-bottom:6px}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.ph b{flex:1}
+.ph small{color:#9a9a9a}
+.post img{width:100%;display:block;max-height:80dvh;object-fit:cover;background:#1b1b1b}
+.pa{display:flex;gap:6px;padding:4px 8px}
+.pa .lnk{padding:8px 10px}
+.pa .on{color:#ff5a7a}
+.pc{margin:0;padding:2px 14px 8px;overflow-wrap:anywhere}
+#prof{overflow:auto}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px}
+.gr img{width:100%;aspect-ratio:1;object-fit:cover;cursor:pointer;background:#222}
+#mycount{padding:4px 14px 8px;color:#9a9a9a;font-size:.9rem;text-align:center}
+#cm{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.cbox{width:100%;max-width:640px;height:70dvh;background:#1b1b1b;border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.cbox header{border-radius:18px 18px 0 0}
+#cmlist{flex:1;overflow:auto;padding:8px 14px}
+.cmt{padding:6px 0;overflow-wrap:anywhere}
+.cmt.empty{color:#9a9a9a}
+#cmf{display:flex;gap:8px;padding:10px 12px}
+html{--ac:#25d366;--ac2:#6fe39a;--onac:#06210f}
+button{transition:transform .12s,background .2s}
+button:active{transform:scale(.96)}
+.enter{animation:scr .28s ease-out}
+@keyframes scr{from{opacity:0;transform:translateY(8px)}}
+@keyframes pop{50%{transform:scale(1.35)}}
+@keyframes bub{from{opacity:0;transform:scale(.92)}}
+@keyframes pl{50%{transform:scale(1.7);opacity:.45}}
+@keyframes logo{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.m{animation:bub .18s ease-out}
+.post.in{animation:scr .3s ease-out}
+.pa .on{animation:pop .3s}
+.dot{animation:pl 1.4s infinite}
+#intro{position:fixed;inset:0;z-index:50;background:#121212;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .5s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .logo{font-size:3rem;font-weight:600;letter-spacing:-.02em;animation:logo .9s ease-out both}
+#intro .tag{color:#9a9a9a;animation:logo .9s .25s ease-out both}
+#intro .pulse{width:12px;height:12px;border-radius:50%;background:var(--ac);animation:pl 1.2s infinite}
+#set{overflow:auto}
+#setbody{padding:8px 14px 40px;display:flex;flex-direction:column;gap:6px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #1f1f1f}
+.sws{display:flex;gap:12px}
+.sw{width:38px;height:38px;border-radius:50%;padding:0}
+.sw[data-c=blue]{background:#3a76f0}
+.sw[data-c=green]{background:#2fa36b}
+.sw[data-c=purple]{background:#7a5af8}
+.sw[data-c=orange]{background:#e8772e}
+.sw.on{box-shadow:0 0 0 3px #121212,0 0 0 5px #ececec}
+input[type=checkbox]{width:24px;height:24px;padding:0;accent-color:var(--ac)}
+.about{color:#9a9a9a;font-size:.85rem;margin-top:14px}
+.noanim *,.noanim *::before{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body,.screen{background:#0a0a0a}
+header,#mf{background:#111;border-bottom:1px solid #1c1c1e}
+.av{background:#233044;color:#9ec5ff}
+.top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 14px 0}
+.screen{padding-top:0}
+.sp{flex:1}
+.cbtn{width:44px;height:44px;padding:0;border-radius:50%;background:#1c1c1e;display:grid;place-items:center;flex:none}
+.cbtn.grn{background:var(--ac);color:var(--onac)}
+.big{font-size:2.1rem;font-weight:700;margin:10px 14px 8px;letter-spacing:-.02em}
+.srch{display:flex;align-items:center;gap:10px;margin:6px 14px 10px;padding:0 14px;background:#1c1c1e;border-radius:999px;color:#9a9a9a}
+.srch input{background:none;border:0;padding:12px 0;width:100%;border-radius:0}
+#chips{display:flex;gap:8px;padding:4px 14px 10px;overflow-x:auto;flex:none}
+.chip{background:none;border:1px solid #2c2c2e;color:#cfcfcf;padding:8px 16px;flex:none}
+.chip.on{background:color-mix(in srgb,var(--ac) 18%,transparent);border-color:transparent;color:var(--ac2)}
+.p{gap:14px;padding:10px 14px;border-bottom:0}
+.p .av{width:56px;height:56px}
+.pm{flex:1;min-width:0;border-bottom:1px solid #1c1c1e;padding-bottom:10px}
+.pt,.pb{display:flex;align-items:center;gap:8px}
+.pt b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt small{color:#9a9a9a}
+.pb span{flex:1;color:#9a9a9a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb em{font-style:normal;background:var(--ac);color:var(--onac);border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:.8rem;font-weight:600;padding:0 6px}
+.p.unr .pt small{color:var(--ac2)}
+.p.unr .pb span{color:#ececec}
+.p .cbtn{width:40px;height:40px}
+.sec{padding:10px 14px 4px;color:#9a9a9a;font-size:.85rem}
+#calllist,#picklist{flex:1;overflow:auto}
+#calls{overflow:hidden}
+#tabs{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:34px;background:#1c1c1e;padding:6px;gap:2px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;padding:6px 4px;border-radius:26px;position:relative}
+.tab.on{background:#2c2c2e;color:var(--ac2)}
+.tab i{display:block;line-height:0}
+.tab em{position:absolute;top:0;right:16%;background:var(--ac);color:var(--onac);border-radius:999px;min-width:18px;height:18px;font-size:.7rem;font-style:normal;display:grid;place-items:center;padding:0 4px}
+.tav{width:26px;height:26px;font-size:.75rem}
+#calls,#list,#prof,#feed{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+select{font:inherit;color:inherit;background:#232323;border:1px solid #2d2d2d;border-radius:12px;padding:10px}
+#sviews{position:absolute;top:calc(64px + env(safe-area-inset-top));left:14px;right:14px;color:#ddd;font-size:.85rem;text-shadow:0 1px 3px #000}
+.m.mine time{opacity:.75}
+.m.mine.rd time{opacity:1;font-weight:700}
+</style>
+</head>
+<body>
+<div id="intro"><div class="pulse"></div><div class="logo">Шепіт</div><div class="tag">чати, дзвінки та історії для своїх</div></div>
+
+<div id="auth" class="screen">
+  <h1>Шепіт</h1>
+  <p>Месенджер для своїх: чати та дзвінки.</p>
+  <input id="em" type="email" placeholder="name@gmail.com" autocomplete="email" aria-label="Пошта">
+  <input id="un" placeholder="Ім'я для рідних (лише при реєстрації)" aria-label="Ім'я">
+  <input id="pw" type="password" placeholder="Пароль від 6 символів" autocomplete="current-password" aria-label="Пароль">
+  <div id="aerr" role="alert"></div>
+  <button id="login" class="pri">Увійти</button>
+  <button id="signup">Створити акаунт</button>
+</div>
+
+<div id="list" class="screen" hidden>
+  <div class="top">
+    <button class="cbtn" id="menub" aria-label="Налаштування"><i data-ic="dots"></i></button>
+    <span class="sp"></span>
+    <button class="cbtn js-cam" aria-label="Камера"><i data-ic="camera"></i></button>
+    <button class="cbtn grn js-plus" aria-label="Додати"><i data-ic="plus"></i></button>
+  </div>
+  <h1 class="big">Бесіди</h1>
+  <div class="srch"><i data-ic="search" data-s="20"></i><input id="q" placeholder="Пошук" aria-label="Пошук"></div>
+  <div id="chips">
+    <button class="chip on" id="chall">Усі</button>
+    <button class="chip" id="chunr">Непрочитані <span id="unrn"></span></button>
+  </div>
+  <div id="people"></div>
+</div>
+
+<div id="feed" class="screen" hidden>
+  <div class="top">
+    <span class="sp"></span>
+    <button class="cbtn js-cam" aria-label="Камера"><i data-ic="camera"></i></button>
+    <button class="cbtn grn js-plus" aria-label="Додати"><i data-ic="plus"></i></button>
+  </div>
+  <h1 class="big">Оновлення</h1>
+  <div id="stories"></div>
+  <div id="posts"></div>
+</div>
+<input id="file" type="file" accept="image/*" hidden>
+<input id="postfile" type="file" accept="image/*" hidden>
+<input id="camfile" type="file" accept="image/*" capture="environment" hidden>
+
+<div id="cm" hidden>
+  <div class="cbox">
+    <header><b>Коментарі</b><button id="cmx" class="lnk">Закрити</button></header>
+    <div id="cmlist"></div>
+    <form id="cmf">
+      <input id="cmin" placeholder="Додати коментар" autocomplete="off" aria-label="Коментар">
+      <button class="pri">Надіслати</button>
+    </form>
+  </div>
+</div>
+
+<div id="prof" class="screen" hidden>
+  <header><b>Профіль</b><button id="gear" class="lnk">Налаштування</button><button id="out" class="lnk">Вийти</button></header>
+  <div id="pbody">
+    <div class="av" id="pav" role="button" tabindex="0" aria-label="Змінити фото"></div>
+    <button id="pphoto">Змінити фото</button>
+    <input id="pfile" type="file" accept="image/*" hidden>
+    <input id="pname" maxlength="40" placeholder="Псевдонім" aria-label="Псевдонім">
+    <div id="perr" role="status"></div>
+    <button id="psave" class="pri">Зберегти</button>
+  </div>
+  <div id="mycount"></div>
+  <div id="mygrid" class="gr"></div>
+</div>
+
+<nav id="tabs" hidden>
+  <button id="tabfeed" class="tab"><i data-ic="updates"></i><span>Оновлення</span></button>
+  <button id="tabcalls" class="tab"><i data-ic="phone"></i><span>Дзвінки</span></button>
+  <button id="tabchats" class="tab"><i data-ic="chat"></i><em id="tabbadge" hidden></em><span>Бесіди</span></button>
+  <button id="tabprof" class="tab"><span class="av tav" id="tabav"></span><span>Ви</span></button>
+</nav>
+
+<div id="plus" hidden>
+  <div class="sheet">
+    <button id="ppost">Публікація</button>
+    <button id="pstory">Історія з фото</button>
+    <button id="pchat">Новий чат</button>
+    <button id="pcancel" class="lnk">Скасувати</button>
+  </div>
+</div>
+
+<div id="calls" class="screen" hidden>
+  <div class="top"><span class="sp"></span></div>
+  <h1 class="big">Дзвінки</h1>
+  <div id="calllist"></div>
+</div>
+
+<div id="pick" class="screen" hidden>
+  <header><button id="pickback">Назад</button><b>Новий чат</b></header>
+  <div class="srch"><i data-ic="search" data-s="20"></i><input id="pq" placeholder="Пошук людей" aria-label="Пошук людей"></div>
+  <div id="picklist"></div>
+</div>
+
+<div id="set" class="screen" hidden>
+  <header><button id="setback" aria-label="Назад">Назад</button><b>Налаштування</b></header>
+  <div id="setbody">
+    <div class="srow"><span>Колір акценту</span>
+      <div class="sws">
+        <button class="sw" data-c="blue" aria-label="Синій"></button>
+        <button class="sw" data-c="green" aria-label="Зелений"></button>
+        <button class="sw" data-c="purple" aria-label="Фіолетовий"></button>
+        <button class="sw" data-c="orange" aria-label="Помаранчевий"></button>
+      </div>
+    </div>
+    <label class="srow"><span>Звуки повідомлень і дзвінків</span><input type="checkbox" id="setsnd"></label>
+    <label class="srow"><span>Анімації</span><input type="checkbox" id="setanim"></label>
+    <label class="srow"><span>Показувати інтро при вході</span><input type="checkbox" id="setintro"></label>
+    <div class="srow"><span>Мова</span><select id="setlang" aria-label="Мова"><option value="uk">Українська</option><option value="en">English</option><option value="tr">Türkçe</option></select></div>
+    <button id="settest">Перевірити звук дзвінка</button>
+    <p class="about">Шепіт: чати, дзвінки, історії та публікації для своїх.</p>
+  </div>
+</div>
+
+<div id="chat" class="screen" hidden>
+  <header>
+    <button id="back" aria-label="Назад">Назад</button>
+    <b id="who"></b>
+    <button id="ac">Дзвінок</button>
+    <button id="vc">Відео</button>
+  </header>
+  <div id="msgs"></div>
+  <form id="mf">
+    <input id="mt" placeholder="Повідомлення" autocomplete="off" aria-label="Повідомлення">
+    <button class="pri">Надіслати</button>
+  </form>
+</div>
+
+<div id="call" hidden>
+  <video id="remote" autoplay playsinline></video>
+  <video id="local" autoplay playsinline muted></video>
+  <div id="cinfo"></div>
+  <div id="cbar">
+    <button id="mute">Вимкнути мікрофон</button>
+    <button id="hang" class="red">Завершити</button>
+  </div>
+</div>
+
+<div id="inc" hidden>
+  <div class="av" id="incav"></div>
+  <div id="inctext"></div>
+  <div class="row">
+    <button id="decline" class="red">Відхилити</button>
+    <button id="accept" class="pri">Відповісти</button>
+  </div>
+</div>
+
+<div id="sv" hidden>
+  <img id="simg" alt="Історія">
+  <div id="sbar">
+    <div class="av" id="sav" style="width:36px;height:36px"></div>
+    <b id="sname"></b><small id="stime"></small>
+    <button id="sdel" class="red" hidden>Видалити</button>
+    <button id="sx">Закрити</button>
+  </div>
+  <div id="sviews"></div>
+  <div id="scap" hidden></div>
+</div>
+
+<script>
+// Вставте дані зі свого проєкту: Supabase -> Project Settings -> API
+const SUPABASE_URL = 'https://nqnbulartibpniyatbzx.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_8t2QH4N8Nr_PicuztjZoUg_MmX1WNTf';
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+let me = null, myName = '', myAvatar = null, active = null, people = [];
+const unread = new Set(), seen = new Set();
+let pc = null, localStream = null, callPeer = null, incoming = null, pendingIce = [];
+const sigCh = {}, sigReady = {};
+
+function show(id){
+  ['auth','feed','calls','list','prof','set','pick','chat'].forEach(x => $(x).hidden = x !== id);
+  $('tabs').hidden = !(id === 'feed' || id === 'calls' || id === 'list' || id === 'prof');
+  $('tabfeed').classList.toggle('on', id === 'feed');
+  $('tabcalls').classList.toggle('on', id === 'calls');
+  $('tabchats').classList.toggle('on', id === 'list');
+  $('tabprof').classList.toggle('on', id === 'prof');
+  const sc = $(id); sc.classList.remove('enter'); void sc.offsetWidth; sc.classList.add('enter');
+}
+function setAv(el, name, url){
+  if (url){
+    el.style.backgroundImage = 'url("' + url + '")';
+    el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center';
+    el.textContent = '';
+  } else { el.style.backgroundImage = ''; el.textContent = (name || '?').trim()[0].toUpperCase(); }
+}
+const initial = n => (n || '?').trim()[0].toUpperCase();
+
+/* ---------- Вхід ---------- */
+async function authAct(signup){
+  const email = $('em').value.trim(), password = $('pw').value, username = $('un').value.trim();
+  $('aerr').textContent = '';
+  if (signup && !username){ $('aerr').textContent = 'Введіть ім\'я, щоб рідні вас упізнали.'; return; }
+  const r = signup
+    ? await db.auth.signUp({ email, password, options: { data: { username } } })
+    : await db.auth.signInWithPassword({ email, password });
+  if (r.error){ $('aerr').textContent = r.error.message; return; }
+  if (!r.data.session){ $('aerr').textContent = 'Підтвердіть пошту за листом і увійдіть.'; return; }
+  start(r.data.session.user);
+}
+$('login').onclick = () => authAct(false);
+$('signup').onclick = () => authAct(true);
+$('out').onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+async function start(user){
+  me = user.id;
+  myName = (user.user_metadata && user.user_metadata.username) || user.email.split('@')[0];
+  const pr = await db.from('profiles').upsert({ id: me, username: myName }, { onConflict: 'id', ignoreDuplicates: true });
+  if (pr.error) alert('Профіль не створено: ' + pr.error.message);
+  const { data: mp } = await db.from('profiles').select('username, avatar_url').eq('id', me).single();
+  if (mp){ myName = mp.username; myAvatar = mp.avatar_url; }
+  fillProfile();
+  listen();
+  await loadPeople();
+  await loadConvs();
+  loadFeed();
+  show('list');
+}
+
+/* ---------- Люди ---------- */
+async function loadPeople(){
+  const { data, error } = await db.from('profiles').select('id, username, avatar_url').neq('id', me).order('username');
+  if (error) alert('Не вдалося завантажити: ' + error.message);
+  people = data || [];
+  renderPeople();
+}
+let convs = [], chip = 'all';
+const lastRead = id => new Date(cfg.get('read-' + id, 0));
+const markRead = id => cfg.set('read-' + id, new Date().toISOString());
+const unrTotal = () => convs.filter(c => c.count > 0).length;
+function timeLabel(iso){
+  const d = new Date(iso), n = new Date();
+  if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === new Date(n - 864e5).toDateString()) return 'Учора';
+  return d.toLocaleDateString('uk', { day: '2-digit', month: '2-digit', year: '2-digit' });
+}
+async function loadConvs(){
+  const { data } = await db.from('messages').select('*').order('created_at', { ascending: false }).limit(400);
+  const map = new Map();
+  (data || []).forEach(m => {
+    const peer = m.sender_id === me ? m.receiver_id : m.sender_id;
+    let c = map.get(peer);
+    if (!c){ c = { peer, last: m, count: 0 }; map.set(peer, c); }
+    if (m.sender_id !== me && new Date(m.created_at) > lastRead(peer)) c.count++;
+  });
+  convs = [...map.values()];
+  renderPeople();
+}
+function renderPeople(){
+  const f = $('q').value.trim().toLowerCase(), box = $('people');
+  box.innerHTML = '';
+  const n = unrTotal();
+  $('unrn').textContent = n || '';
+  $('tabbadge').textContent = n || ''; $('tabbadge').hidden = !n;
+  const list = convs.filter(c => {
+    const p = people.find(x => x.id === c.peer);
+    return p && (!f || p.username.toLowerCase().includes(f)) && (chip === 'all' || c.count > 0);
+  });
+  const others = f ? people.filter(p => p.username.toLowerCase().includes(f) && !convs.some(c => c.peer === p.id)) : [];
+  if (!list.length && !others.length){
+    box.innerHTML = '<div class="empty">' + (convs.length || f ? 'Нічого не знайдено.' : 'Бесід ще немає. Натисніть + і виберіть «Новий чат».') + '</div>';
+    return;
+  }
+  list.forEach(c => {
+    const p = people.find(x => x.id === c.peer);
+    const row = document.createElement('div');
+    row.className = 'p' + (c.count ? ' unr' : ''); row.tabIndex = 0;
+    row.innerHTML = '<div class="av"></div><div class="pm"><div class="pt"><b></b><small></small></div><div class="pb"><span></span><em></em></div></div>';
+    setAv(row.querySelector('.av'), p.username, p.avatar_url);
+    row.querySelector('b').textContent = p.username;
+    row.querySelector('small').textContent = timeLabel(c.last.created_at);
+    row.querySelector('.pb span').textContent = (c.last.sender_id === me ? 'Ви: ' : '') + c.last.body;
+    const em = row.querySelector('em');
+    if (c.count) em.textContent = c.count; else em.remove();
+    row.onclick = () => openChat(p);
+    row.onkeydown = e => { if (e.key === 'Enter') openChat(p); };
+    box.append(row);
+  });
+  if (others.length){
+    const t = document.createElement('div'); t.className = 'sec'; t.textContent = 'Інші люди'; box.append(t);
+    others.forEach(p => {
+      const row = document.createElement('div');
+      row.className = 'p'; row.tabIndex = 0;
+      row.innerHTML = '<div class="av"></div><div class="pm"><div class="pt"><b></b></div></div>';
+      setAv(row.firstChild, p.username, p.avatar_url);
+      row.querySelector('b').textContent = p.username;
+      row.onclick = () => openChat(p);
+      row.onkeydown = e => { if (e.key === 'Enter') openChat(p); };
+      box.append(row);
+    });
+  }
+}
+async function searchPeople(f){
+  const q = f.replace(/[%_,()]/g, '');
+  if (!q) return;
+  const { data } = await db.from('profiles').select('id, username, avatar_url')
+    .ilike('username', '%' + q + '%').neq('id', me).limit(20);
+  (data || []).forEach(x => { if (!people.find(p => p.id === x.id)) people.push(x); });
+}
+let qT;
+$('q').oninput = () => {
+  renderPeople(); clearTimeout(qT);
+  qT = setTimeout(async () => { const f = $('q').value.trim(); if (f){ await searchPeople(f); renderPeople(); } }, 250);
+};
+
+/* ---------- Чат ---------- */
+async function openChat(p){
+  active = p; markRead(p.id); markDb(p.id);
+  $('who').textContent = p.username;
+  $('msgs').innerHTML = '';
+  show('chat');
+  const { data } = await db.from('messages').select('*')
+    .or(`and(sender_id.eq.${me},receiver_id.eq.${p.id}),and(sender_id.eq.${p.id},receiver_id.eq.${me})`)
+    .order('created_at', { ascending: true }).limit(200);
+  (data || []).forEach(addMsg);
+}
+function addMsg(m){
+  if (seen.has(m.id)) return;
+  seen.add(m.id);
+  const el = document.createElement('div');
+  el.className = 'm' + (m.sender_id === me ? ' mine' : '') + (m.read_at ? ' rd' : '');
+  el.dataset.mid = m.id;
+  el.append(document.createTextNode(m.body));
+  const t = document.createElement('time');
+  t.textContent = new Date(m.created_at).toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' }) + (m.sender_id === me ? (m.read_at ? ' ✓✓' : ' ✓') : '');
+  el.append(t);
+  $('msgs').append(el);
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+$('back').onclick = () => { active = null; loadConvs(); show('list'); };
+$('mf').onsubmit = async e => {
+  e.preventDefault();
+  const body = $('mt').value.trim();
+  if (!body || !active) return;
+  $('mt').value = '';
+  const { data, error } = await db.from('messages')
+    .insert({ receiver_id: active.id, body }).select().single();
+  if (error){ alert('Не вдалося надіслати: ' + error.message); $('mt').value = body; return; }
+  addMsg(data); markRead(active.id); loadConvs();
+};
+
+/* ---------- Реальний час ---------- */
+let listening = false;
+function listen(){
+  if (listening) return; listening = true;
+  db.channel('msgs')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
+      const peer = m.sender_id === me ? m.receiver_id : m.sender_id;
+      if (active && active.id === peer){ addMsg(m); if (m.sender_id !== me){ markRead(peer); markDb(peer); } }
+      if (m.sender_id !== me) ding();
+      loadConvs();
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => {
+      if (m.sender_id === me && m.read_at) tick(m.id);
+    })
+    .subscribe();
+  db.channel('calls:' + me)
+    .on('broadcast', { event: 'sig' }, ({ payload }) => onSig(payload))
+    .subscribe();
+}
+
+/* ---------- Дзвінки (WebRTC) ---------- */
+function sig(to, payload){
+  if (!sigCh[to]){
+    const c = sigCh[to] = db.channel('calls:' + to);
+    sigReady[to] = new Promise(res => c.subscribe(s => { if (s === 'SUBSCRIBED') res(); }));
+  }
+  return sigReady[to].then(() =>
+    sigCh[to].send({ type: 'broadcast', event: 'sig', payload: { ...payload, from: me, name: myName, avatar: myAvatar } }));
+}
+
+async function media(video){
+  localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+  $('local').srcObject = localStream;
+}
+function mkpc(){
+  const p = new RTCPeerConnection(ICE);
+  localStream.getTracks().forEach(t => p.addTrack(t, localStream));
+  p.onicecandidate = e => { if (e.candidate) sig(callPeer, { t: 'ice', c: e.candidate }); };
+  p.ontrack = e => { $('remote').srcObject = e.streams[0]; };
+  p.onconnectionstatechange = () => {
+    if (p.connectionState === 'connected') $('cinfo').textContent = '';
+    if (['failed', 'closed'].includes(p.connectionState)) endCall(false);
+  };
+  return p;
+}
+function showCall(text, video){
+  $('call').hidden = false;
+  $('cinfo').textContent = text;
+  $('local').hidden = !video;
+  $('mute').textContent = 'Вимкнути мікрофон';
+}
+
+async function startCall(video, target = active){
+  if (!target || pc) return;
+  callPeer = target.id;
+  addCall(target, 'out', video);
+  try { await media(video); }
+  catch { alert('Дозвольте доступ до мікрофона' + (video ? ' і камери' : '') + ' у налаштуваннях браузера.'); return endCall(false); }
+  pc = mkpc();
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  sig(callPeer, { t: 'offer', sdp: offer, video });
+  showCall('Дзвонимо: ' + target.username + '…', video);
+}
+
+async function onSig(m){
+  if (m.t === 'offer'){
+    if (pc || incoming){ sig(m.from, { t: 'busy' }); return; }
+    incoming = m; callPeer = m.from;
+    setAv($('incav'), m.name, m.avatar);
+    $('inctext').textContent = m.name + (m.video ? ' дзвонить відео' : ' дзвонить');
+    $('inc').hidden = false; ringStart();
+  } else if (m.t === 'answer' && pc){
+    await pc.setRemoteDescription(m.sdp);
+    for (const c of pendingIce) await pc.addIceCandidate(c);
+    pendingIce = [];
+  } else if (m.t === 'ice'){
+    if (pc && pc.remoteDescription) pc.addIceCandidate(m.c); else pendingIce.push(m.c);
+  } else if (m.t === 'bye' || m.t === 'busy'){
+    if (m.t === 'bye' && incoming && !pc) addCall({ id: m.from, username: m.name }, 'missed', incoming.video);
+    if (m.t === 'busy') alert('Абонент зараз розмовляє.');
+    endCall(false);
+  }
+}
+
+$('accept').onclick = async () => {
+  const m = incoming; $('inc').hidden = true; ringStop();
+  addCall({ id: m.from, username: m.name }, 'in', m.video);
+  try { await media(m.video); }
+  catch { alert('Дозвольте доступ до мікрофона у налаштуваннях браузера.'); sig(m.from, { t: 'bye' }); return endCall(false); }
+  pc = mkpc();
+  await pc.setRemoteDescription(m.sdp);
+  for (const c of pendingIce) await pc.addIceCandidate(c);
+  pendingIce = [];
+  const ans = await pc.createAnswer();
+  await pc.setLocalDescription(ans);
+  sig(callPeer, { t: 'answer', sdp: ans });
+  showCall('З\'єднуємо…', m.video);
+};
+$('decline').onclick = () => { sig(incoming.from, { t: 'bye' }); endCall(false); };
+
+function endCall(notify = true){
+  ringStop();
+  if (notify && callPeer) sig(callPeer, { t: 'bye' });
+  if (pc) pc.close();
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+  pc = null; localStream = null; callPeer = null; incoming = null; pendingIce = [];
+  $('remote').srcObject = null; $('local').srcObject = null;
+  $('call').hidden = true; $('inc').hidden = true;
+}
+$('hang').onclick = () => endCall(true);
+$('mute').onclick = () => {
+  if (!localStream) return;
+  const t = localStream.getAudioTracks()[0];
+  t.enabled = !t.enabled;
+  $('mute').textContent = t.enabled ? 'Вимкнути мікрофон' : 'Увімкнути мікрофон';
+};
+$('ac').onclick = () => startCall(false);
+$('vc').onclick = () => startCall(true);
+
+/* ---------- Історії ---------- */
+let stories = [], viewList = [], vi = 0;
+const nameOf = id => id === me ? 'Ви' : ((people.find(p => p.id === id) || {}).username || '?');
+const photoUrl = path => db.storage.from('stories').getPublicUrl(path).data.publicUrl;
+const ago = iso => {
+  const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? 'щойно' : m < 60 ? m + ' хв' : m < 1440 ? Math.floor(m / 60) + ' год' : Math.floor(m / 1440) + ' дн';
+};
+
+async function loadStories(){
+  const since = new Date(Date.now() - 864e5).toISOString();
+  const { data } = await db.from('stories').select('*').gte('created_at', since).order('created_at');
+  stories = data || [];
+  renderStories();
+}
+function renderStories(){
+  const box = $('stories'); box.innerHTML = '';
+  const add = document.createElement('button');
+  add.className = 'st add';
+  add.innerHTML = '<div class="av">+</div><span>Додати</span>';
+  add.onclick = () => $('file').click();
+  box.append(add);
+  const ids = [...new Set(stories.map(s => s.user_id))].sort((a, b) => (a === me ? -1 : b === me ? 1 : 0));
+  ids.forEach(id => {
+    const b = document.createElement('button');
+    b.className = 'st';
+    b.innerHTML = '<div class="av"></div><span></span>';
+    setAv(b.firstChild, nameOf(id), avOf(id));
+    b.lastChild.textContent = nameOf(id);
+    b.onclick = () => openStory(id);
+    box.append(b);
+  });
+}
+function openStory(id){
+  viewList = stories.filter(s => s.user_id === id);
+  vi = 0; showStory();
+  $('sv').hidden = false;
+}
+function showStory(){
+  const s = viewList[vi];
+  $('simg').src = photoUrl(s.path);
+  setAv($('sav'), nameOf(s.user_id), avOf(s.user_id));
+  $('sname').textContent = nameOf(s.user_id);
+  $('stime').textContent = ago(s.created_at);
+  $('scap').textContent = s.caption;
+  $('scap').hidden = !s.caption;
+  $('sdel').hidden = s.user_id !== me;
+  trackView(s);
+}
+function closeStory(){ $('sv').hidden = true; $('simg').removeAttribute('src'); }
+$('sx').onclick = closeStory;
+$('simg').onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  vi += (e.clientX - r.left > r.width / 3) ? 1 : -1;
+  if (vi < 0) vi = 0;
+  if (vi >= viewList.length) return closeStory();
+  showStory();
+};
+$('sdel').onclick = async () => {
+  const s = viewList[vi];
+  await db.storage.from('stories').remove([s.path]);
+  await db.from(s.kind === 'post' ? 'posts' : 'stories').delete().eq('id', s.id);
+  closeStory(); loadStories();
+  if (s.kind === 'post'){ loadFeed(); loadMyPosts(); }
+};
+
+function shrink(f, max = 1280){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob(b => b ? res(b) : rej(new Error('Не вдалося обробити фото')), 'image/jpeg', .82);
+    };
+    img.onerror = () => rej(new Error('Не вдалося відкрити фото'));
+    img.src = URL.createObjectURL(f);
+  });
+}
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const caption = (prompt('Підпис (необов\'язково)') || '').slice(0, 140);
+  try {
+    const blob = await shrink(f);
+    const path = me + '/' + Date.now() + '.jpg';
+    const up = await db.storage.from('stories').upload(path, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    const ins = await db.from('stories').insert({ path, caption });
+    if (ins.error) throw ins.error;
+    loadStories();
+  } catch (err) { alert('Не вдалося додати: ' + err.message); }
+};
+
+/* ---------- Профіль і меню ---------- */
+const avOf = id => id === me ? myAvatar : ((people.find(p => p.id === id) || {}).avatar_url || null);
+function fillProfile(){ setAv($('pav'), myName, myAvatar); setAv($('tabav'), myName, myAvatar); $('pname').value = myName; }
+
+$('tabchats').onclick = () => { show('list'); loadConvs(); };
+$('tabprof').onclick = () => { fillProfile(); $('perr').textContent = ''; show('prof'); loadMyPosts(); };
+$('pcancel').onclick = () => { $('plus').hidden = true; };
+$('plus').onclick = e => { if (e.target === $('plus')) $('plus').hidden = true; };
+$('pstory').onclick = () => { $('plus').hidden = true; show('feed'); $('file').click(); };
+$('pchat').onclick = () => { $('plus').hidden = true; renderPick(); show('pick'); loadPeople().then(renderPick); };
+
+$('pav').onclick = $('pphoto').onclick = () => $('pfile').click();
+$('pav').onkeydown = e => { if (e.key === 'Enter') $('pfile').click(); };
+$('pfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  $('perr').textContent = 'Завантажуємо фото…';
+  try {
+    const blob = await shrink(f, 512);
+    const path = me + '/avatar-' + Date.now() + '.jpg';
+    const up = await db.storage.from('stories').upload(path, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    const url = photoUrl(path);
+    const u = await db.from('profiles').update({ avatar_url: url }).eq('id', me);
+    if (u.error) throw u.error;
+    myAvatar = url; fillProfile(); $('perr').textContent = 'Фото змінено';
+    loadPeople();
+  } catch (err) { $('perr').textContent = 'Не вдалося: ' + err.message; }
+};
+$('psave').onclick = async () => {
+  const n = $('pname').value.trim();
+  if (!n){ $('perr').textContent = 'Введіть псевдонім.'; return; }
+  const { error } = await db.from('profiles').update({ username: n }).eq('id', me);
+  if (error){ $('perr').textContent = 'Не вдалося: ' + error.message; return; }
+  myName = n; $('perr').textContent = 'Збережено';
+};
+
+/* ---------- Стрічка ---------- */
+let feedPosts = [], curPost = null;
+const pname = id => id === me ? myName : ((people.find(x => x.id === id) || {}).username || '?');
+const countOf = p => (p.post_comments && p.post_comments[0] && p.post_comments[0].count) || 0;
+
+async function loadFeed(){
+  loadStories();
+  const { data, error } = await db.from('posts')
+    .select('id, user_id, path, caption, created_at, post_likes(user_id), post_comments(count)')
+    .order('created_at', { ascending: false }).limit(30);
+  if (error){ $('posts').innerHTML = '<div class="empty">Не вдалося завантажити: ' + error.message + '</div>'; return; }
+  feedPosts = data;
+  const box = $('posts'); box.innerHTML = '';
+  if (!data.length){ box.innerHTML = '<div class="empty">Тут поки порожньо. Натисніть + і додайте першу публікацію.</div>'; return; }
+  data.forEach(p => { const c = postCard(p); c.classList.add('in'); box.append(c); });
+}
+
+function postCard(p){
+  const likes = p.post_likes || [], liked = likes.some(l => l.user_id === me);
+  const el = document.createElement('article');
+  el.className = 'post'; el.dataset.id = p.id;
+  const redraw = () => el.replaceWith(postCard(p));
+
+  const head = document.createElement('div'); head.className = 'ph';
+  const av = document.createElement('div'); av.className = 'av';
+  av.style.width = av.style.height = '36px';
+  setAv(av, pname(p.user_id), avOf(p.user_id));
+  const nm = document.createElement('b'); nm.textContent = pname(p.user_id);
+  const tm = document.createElement('small'); tm.textContent = ago(p.created_at);
+  head.append(av, nm, tm);
+  if (p.user_id === me){
+    const d = document.createElement('button'); d.className = 'lnk'; d.textContent = 'Видалити';
+    d.onclick = () => delPost(p); head.append(d);
+  }
+
+  const img = document.createElement('img');
+  img.src = photoUrl(p.path); img.alt = p.caption || 'Фото'; img.loading = 'lazy';
+  let last = 0;
+  img.onclick = () => { const n = Date.now(); if (n - last < 350 && !liked) toggleLike(p, false, redraw); last = n; };
+
+  const act = document.createElement('div'); act.className = 'pa';
+  const lb = document.createElement('button'); lb.className = 'lnk' + (liked ? ' on' : '');
+  lb.textContent = (liked ? '♥ ' : '♡ ') + likes.length;
+  lb.setAttribute('aria-label', 'Вподобати');
+  lb.onclick = () => toggleLike(p, liked, redraw);
+  const cb = document.createElement('button'); cb.className = 'lnk';
+  cb.textContent = 'Коментарі ' + countOf(p);
+  cb.onclick = () => openComments(p);
+  act.append(lb, cb);
+
+  el.append(head, img, act);
+  if (p.caption){
+    const c = document.createElement('p'); c.className = 'pc';
+    const b = document.createElement('b'); b.textContent = pname(p.user_id) + ' ';
+    c.append(b, document.createTextNode(p.caption)); el.append(c);
+  }
+  return el;
+}
+
+async function toggleLike(p, liked, redraw){
+  p.post_likes = p.post_likes || [];
+  if (liked){
+    p.post_likes = p.post_likes.filter(l => l.user_id !== me); redraw();
+    await db.from('post_likes').delete().eq('post_id', p.id).eq('user_id', me);
+  } else {
+    p.post_likes.push({ user_id: me }); redraw();
+    await db.from('post_likes').insert({ post_id: p.id });
+  }
+}
+
+async function delPost(p){
+  if (!confirm('Видалити публікацію?')) return;
+  await db.storage.from('stories').remove([p.path]);
+  await db.from('posts').delete().eq('id', p.id);
+  loadFeed(); loadMyPosts();
+}
+
+/* коментарі */
+function addCmt(c){
+  const d = document.createElement('div'); d.className = 'cmt';
+  const b = document.createElement('b'); b.textContent = pname(c.user_id) + ' ';
+  d.append(b, document.createTextNode(c.body));
+  $('cmlist').append(d); $('cmlist').scrollTop = $('cmlist').scrollHeight;
+}
+async function openComments(p){
+  curPost = p; $('cm').hidden = false;
+  $('cmlist').innerHTML = '<div class="cmt empty">Завантажуємо…</div>';
+  const { data } = await db.from('post_comments').select('*').eq('post_id', p.id).order('created_at');
+  $('cmlist').innerHTML = '';
+  if (!data || !data.length){ $('cmlist').innerHTML = '<div class="cmt empty">Коментарів ще немає.</div>'; return; }
+  data.forEach(addCmt);
+}
+$('cmx').onclick = () => { $('cm').hidden = true; };
+$('cm').onclick = e => { if (e.target === $('cm')) $('cm').hidden = true; };
+$('cmf').onsubmit = async e => {
+  e.preventDefault();
+  const body = $('cmin').value.trim();
+  if (!body || !curPost) return;
+  $('cmin').value = '';
+  const { data, error } = await db.from('post_comments').insert({ post_id: curPost.id, body }).select().single();
+  if (error){ alert('Не вдалося надіслати: ' + error.message); $('cmin').value = body; return; }
+  const em = $('cmlist').querySelector('.empty'); if (em) em.remove();
+  addCmt(data);
+  curPost.post_comments = [{ count: countOf(curPost) + 1 }];
+  const el = document.querySelector('[data-id="' + curPost.id + '"]');
+  if (el) el.replaceWith(postCard(curPost));
+};
+
+/* нова публікація */
+$('ppost').onclick = () => { $('plus').hidden = true; $('postfile').click(); };
+$('postfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const c = prompt('Підпис до публікації (необов\'язково)');
+  if (c === null) return;
+  try {
+    const blob = await shrink(f, 1280);
+    const path = me + '/post-' + Date.now() + '.jpg';
+    const up = await db.storage.from('stories').upload(path, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    const ins = await db.from('posts').insert({ path, caption: c.slice(0, 300) });
+    if (ins.error) throw ins.error;
+    show('feed'); loadFeed();
+  } catch (err) { alert('Не вдалося опублікувати: ' + err.message); }
+};
+
+/* сітка публікацій у профілі */
+async function loadMyPosts(){
+  const { data } = await db.from('posts').select('id, user_id, path, caption, created_at')
+    .eq('user_id', me).order('created_at', { ascending: false });
+  const mine = (data || []).map(x => ({ ...x, kind: 'post' }));
+  $('mycount').textContent = 'Публікацій: ' + mine.length;
+  const g = $('mygrid'); g.innerHTML = '';
+  mine.forEach((x, i) => {
+    const im = document.createElement('img');
+    im.src = photoUrl(x.path); im.alt = x.caption || 'Фото'; im.loading = 'lazy';
+    im.onclick = () => { viewList = mine; vi = i; showStory(); $('sv').hidden = false; };
+    g.append(im);
+  });
+}
+$('tabfeed').onclick = () => { show('feed'); loadFeed(); };
+
+/* ---------- Налаштування, звуки, інтро ---------- */
+const cfg = {
+  get(k, d){ try { const v = localStorage.getItem('shepit-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v){ try { localStorage.setItem('shepit-' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const ACC = { blue: ['#3a76f0', '#6c97f7', '#fff'], green: ['#25d366', '#6fe39a', '#06210f'], purple: ['#7a5af8', '#a891ff', '#fff'], orange: ['#e8772e', '#ff9e63', '#fff'] };
+function applyAccent(n){
+  const a = ACC[n] || ACC.blue;
+  document.documentElement.style.setProperty('--ac', a[0]);
+  document.documentElement.style.setProperty('--ac2', a[1]);
+  document.documentElement.style.setProperty('--onac', a[2] || '#fff');
+}
+function applyAnim(){ document.body.classList.toggle('noanim', !cfg.get('anim', true)); }
+applyAccent(cfg.get('accent', 'green')); applyAnim();
+
+(function intro(){
+  const el = $('intro');
+  if (!cfg.get('intro', true)){ el.remove(); return; }
+  setTimeout(() => el.classList.add('out'), 1500);
+  setTimeout(() => el.remove(), 2100);
+})();
+
+let actx = null, ringT = null;
+function tone(f, d, v = .12){
+  if (!cfg.get('sound', true)) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; g.gain.value = v;
+    o.connect(g); g.connect(actx.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + d); o.stop(actx.currentTime + d);
+  } catch (e) {}
+}
+const ding = () => tone(880, .18);
+function ringStart(){
+  ringStop();
+  const r = () => { tone(660, .25, .18); setTimeout(() => tone(880, .25, .18), 280); };
+  r(); ringT = setInterval(r, 1500);
+  if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+}
+function ringStop(){ if (ringT){ clearInterval(ringT); ringT = null; } }
+document.addEventListener('click', () => { try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {} }, { once: true });
+
+function fillSettings(){
+  $('setsnd').checked = cfg.get('sound', true);
+  $('setanim').checked = cfg.get('anim', true);
+  $('setintro').checked = cfg.get('intro', true);
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.c === cfg.get('accent', 'green')));
+}
+$('gear').onclick = () => { setFrom = 'prof'; fillSettings(); show('set'); };
+$('setback').onclick = () => show(setFrom);
+$('setsnd').onchange = e => { cfg.set('sound', e.target.checked); if (e.target.checked) ding(); };
+$('setanim').onchange = e => { cfg.set('anim', e.target.checked); applyAnim(); };
+$('setintro').onchange = e => cfg.set('intro', e.target.checked);
+$('settest').onclick = () => { ringStart(); setTimeout(ringStop, 1800); };
+document.querySelectorAll('.sw').forEach(b => b.onclick = () => {
+  cfg.set('accent', b.dataset.c); applyAccent(b.dataset.c); fillSettings();
+});
+
+/* ---------- Іконки, дзвінки, вибір чату ---------- */
+const IC = {
+  dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  updates: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>',
+  video: '<path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/>'
+};
+const ic = (n, sz = 24) => '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
+document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ic(el.dataset.ic, el.dataset.s || 24); });
+
+let setFrom = 'prof';
+$('menub').onclick = () => { setFrom = 'list'; fillSettings(); show('set'); };
+document.querySelectorAll('.js-plus').forEach(b => b.onclick = () => { $('plus').hidden = false; });
+document.querySelectorAll('.js-cam').forEach(b => b.onclick = () => $('camfile').click());
+$('camfile').onchange = $('file').onchange;
+$('chall').onclick = () => { chip = 'all'; $('chall').classList.add('on'); $('chunr').classList.remove('on'); renderPeople(); };
+$('chunr').onclick = () => { chip = 'unr'; $('chunr').classList.add('on'); $('chall').classList.remove('on'); renderPeople(); };
+
+function renderPick(){
+  const f = $('pq').value.trim().toLowerCase(), box = $('picklist');
+  box.innerHTML = '';
+  const list = people.filter(p => p.username.toLowerCase().includes(f));
+  if (!list.length){ box.innerHTML = '<div class="empty">Нікого немає. Попросіть рідних створити акаунт.</div>'; return; }
+  list.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'p'; row.tabIndex = 0;
+    row.innerHTML = '<div class="av"></div><div class="pm"><div class="pt"><b></b></div></div>';
+    setAv(row.firstChild, p.username, p.avatar_url);
+    row.querySelector('b').textContent = p.username;
+    row.onclick = () => openChat(p);
+    row.onkeydown = e => { if (e.key === 'Enter') openChat(p); };
+    box.append(row);
+  });
+}
+let pT;
+$('pq').oninput = () => {
+  renderPick(); clearTimeout(pT);
+  pT = setTimeout(async () => { const f = $('pq').value.trim(); if (f){ await searchPeople(f); renderPick(); } }, 250);
+};
+$('pickback').onclick = () => show('list');
+
+function addCall(p, dir, video){
+  const a = cfg.get('calls', []);
+  a.unshift({ id: p.id, name: p.username, dir, video: !!video, ts: new Date().toISOString() });
+  cfg.set('calls', a.slice(0, 30));
+}
+function callRow(p, sub){
+  const row = document.createElement('div');
+  row.className = 'p'; row.tabIndex = 0;
+  row.innerHTML = '<div class="av"></div><div class="pm"><div class="pt"><b></b></div><div class="pb"><span></span></div></div>' +
+    '<button class="cbtn" aria-label="Дзвінок">' + ic('phone', 20) + '</button><button class="cbtn" aria-label="Відео">' + ic('video', 20) + '</button>';
+  setAv(row.querySelector('.av'), p.username, p.avatar_url);
+  row.querySelector('b').textContent = p.username;
+  row.querySelector('.pb span').textContent = sub;
+  const btns = row.querySelectorAll('button');
+  btns[0].onclick = e => { e.stopPropagation(); startCall(false, p); };
+  btns[1].onclick = e => { e.stopPropagation(); startCall(true, p); };
+  row.onclick = () => openChat(p);
+  return row;
+}
+function renderCalls(){
+  const box = $('calllist'); box.innerHTML = '';
+  const hist = cfg.get('calls', []).slice(0, 10);
+  const label = { out: 'Вихідний', in: 'Вхідний', missed: 'Пропущений' };
+  if (hist.length){
+    const t = document.createElement('div'); t.className = 'sec'; t.textContent = 'Недавні'; box.append(t);
+    hist.forEach(h => {
+      const p = people.find(x => x.id === h.id) || { id: h.id, username: h.name };
+      box.append(callRow(p, (label[h.dir] || '') + ', ' + timeLabel(h.ts)));
+    });
+  }
+  const t2 = document.createElement('div'); t2.className = 'sec'; t2.textContent = 'Усі контакти'; box.append(t2);
+  if (!people.length){ const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Нікого немає. Попросіть рідних створити акаунт.'; box.append(e); }
+  people.forEach(p => box.append(callRow(p, 'Натисніть, щоб зателефонувати')));
+}
+$('tabcalls').onclick = () => { renderCalls(); show('calls'); loadPeople().then(renderCalls); };
+
+/* ---------- Мови: українська, English, Türkçe ---------- */
+const LANG = cfg.get('lang', 'uk');
+$('setlang').value = LANG;
+$('setlang').onchange = e => { cfg.set('lang', e.target.value); location.reload(); };
+
+if (LANG !== 'uk'){
+  const k = LANG === 'tr' ? 2 : 1;
+  const T = [
+    ["Месенджер для своїх: чати та дзвінки.", "A messenger for your people: chats and calls.", "Yakınlarınız için mesajlaşma: sohbet ve aramalar."],
+    ["Ім'я для рідних (лише при реєстрації)", "Name for your family (sign-up only)", "Aileniz için ad (yalnızca kayıtta)"],
+    ["Пароль від 6 символів", "Password, 6+ characters", "Şifre, en az 6 karakter"],
+    ["Пошта", "Email", "E-posta"], ["Ім'я", "Name", "Ad"], ["Пароль", "Password", "Şifre"],
+    ["Увійти", "Log in", "Giriş yap"], ["Створити акаунт", "Create account", "Hesap oluştur"],
+    ["Введіть ім'я, щоб рідні вас упізнали.", "Enter a name so your family can recognize you.", "Yakınlarınızın sizi tanıması için bir ad girin."],
+    ["Підтвердіть пошту за листом і увійдіть.", "Confirm your email via the message we sent, then log in.", "Gönderilen e-postayı onaylayın, ardından giriş yapın."],
+    ["чати, дзвінки та історії для своїх", "chats, calls and stories for your people", "yakınlarınız için sohbet, arama ve hikâyeler"],
+    ["Бесіди", "Chats", "Sohbetler"], ["Пошук", "Search", "Ara"], ["Усі", "All", "Tümü"],
+    ["Непрочитані", "Unread", "Okunmamış"], ["Камера", "Camera", "Kamera"],
+    ["Налаштування", "Settings", "Ayarlar"], ["Додати", "Add", "Ekle"],
+    ["Бесід ще немає. Натисніть + і виберіть «Новий чат».", "No chats yet. Tap + and choose “New chat”.", "Henüz sohbet yok. + simgesine dokunup “Yeni sohbet”i seçin."],
+    ["Нічого не знайдено.", "Nothing found.", "Hiçbir şey bulunamadı."],
+    ["Інші люди", "Other people", "Diğer kişiler"],
+    ["Поки ніхто не переглянув", "No views yet", "Henüz kimse görüntülemedi"],
+    ["Нікого немає. Попросіть рідних створити акаунт.", "No one here yet. Ask your family to create an account.", "Henüz kimse yok. Yakınlarınızdan hesap oluşturmalarını isteyin."],
+    ["Оновлення", "Updates", "Güncellemeler"], ["Дзвінки", "Calls", "Aramalar"], ["Ви", "You", "Sen"],
+    ["Тут поки порожньо. Натисніть + і додайте першу публікацію.", "Nothing here yet. Tap + to add the first post.", "Burası henüz boş. İlk gönderiyi eklemek için + simgesine dokunun."],
+    ["Видалити", "Delete", "Sil"], ["Видалити публікацію?", "Delete this post?", "Bu gönderi silinsin mi?"],
+    ["Коментарі", "Comments", "Yorumlar"], ["Вподобати", "Like", "Beğen"], ["Закрити", "Close", "Kapat"],
+    ["Додати коментар", "Add a comment", "Yorum ekle"], ["Надіслати", "Send", "Gönder"],
+    ["Завантажуємо…", "Loading…", "Yükleniyor…"], ["Коментарів ще немає.", "No comments yet.", "Henüz yorum yok."],
+    ["Профіль", "Profile", "Profil"], ["Вийти", "Log out", "Çıkış yap"],
+    ["Змінити фото", "Change photo", "Fotoğrafı değiştir"], ["Псевдонім", "Nickname", "Takma ad"],
+    ["Зберегти", "Save", "Kaydet"], ["Завантажуємо фото…", "Uploading photo…", "Fotoğraf yükleniyor…"],
+    ["Фото змінено", "Photo updated", "Fotoğraf güncellendi"], ["Введіть псевдонім.", "Enter a nickname.", "Bir takma ad girin."],
+    ["Збережено", "Saved", "Kaydedildi"], ["Назад", "Back", "Geri"],
+    ["Колір акценту", "Accent color", "Vurgu rengi"], ["Синій", "Blue", "Mavi"], ["Зелений", "Green", "Yeşil"],
+    ["Фіолетовий", "Purple", "Mor"], ["Помаранчевий", "Orange", "Turuncu"],
+    ["Звуки повідомлень і дзвінків", "Message and call sounds", "Mesaj ve arama sesleri"],
+    ["Анімації", "Animations", "Animasyonlar"],
+    ["Показувати інтро при вході", "Show intro on launch", "Açılışta tanıtımı göster"],
+    ["Перевірити звук дзвінка", "Test ringtone", "Zil sesini dene"],
+    ["Шепіт: чати, дзвінки, історії та публікації для своїх.", "Shepit: chats, calls, stories and posts for your people.", "Shepit: yakınlarınız için sohbet, arama, hikâye ve gönderiler."],
+    ["Мова", "Language", "Dil"], ["Дзвінок", "Call", "Ara"], ["Відео", "Video", "Görüntülü"],
+    ["Повідомлення", "Message", "Mesaj"], ["Публікація", "Post", "Gönderi"],
+    ["Історія з фото", "Photo story", "Fotoğraflı hikâye"], ["Новий чат", "New chat", "Yeni sohbet"],
+    ["Скасувати", "Cancel", "İptal"], ["Пошук людей", "Search people", "Kişi ara"],
+    ["Недавні", "Recent", "Son aramalar"], ["Усі контакти", "All contacts", "Tüm kişiler"],
+    ["Натисніть, щоб зателефонувати", "Tap to call", "Aramak için dokunun"],
+    ["Вимкнути мікрофон", "Mute microphone", "Mikrofonu kapat"], ["Увімкнути мікрофон", "Unmute microphone", "Mikrofonu aç"],
+    ["Завершити", "End call", "Bitir"], ["Відхилити", "Decline", "Reddet"], ["Відповісти", "Answer", "Cevapla"],
+    ["З'єднуємо…", "Connecting…", "Bağlanıyor…"],
+    ["Дозвольте доступ до мікрофона у налаштуваннях браузера.", "Allow microphone access in your browser settings.", "Tarayıcı ayarlarından mikrofon erişimine izin verin."],
+    ["Дозвольте доступ до мікрофона і камери у налаштуваннях браузера.", "Allow microphone and camera access in your browser settings.", "Tarayıcı ayarlarından mikrofon ve kamera erişimine izin verin."],
+    ["Абонент зараз розмовляє.", "The person is on another call.", "Kişi şu anda başka bir görüşmede."],
+    ["Історія", "Story", "Hikâye"], ["Фото", "Photo", "Fotoğraf"],
+    ["Підпис (необов'язково)", "Caption (optional)", "Açıklama (isteğe bağlı)"],
+    ["Підпис до публікації (необов'язково)", "Post caption (optional)", "Gönderi açıklaması (isteğe bağlı)"],
+    ["Не вдалося обробити фото", "Couldn't process the photo", "Fotoğraf işlenemedi"],
+    ["Не вдалося відкрити фото", "Couldn't open the photo", "Fotoğraf açılamadı"],
+    ["щойно", "just now", "az önce"], ["Учора", "Yesterday", "Dün"]
+  ];
+  const PRE = [
+    ["Ви: ", "You: ", "Sen: "], ["Переглядів: ", "Views: ", "Görüntüleme: "], ["Профіль не створено: ", "Profile not created: ", "Profil oluşturulamadı: "], ["Коментарі ", "Comments ", "Yorumlar "], ["Публікацій: ", "Posts: ", "Gönderiler: "],
+    ["Дзвонимо: ", "Calling: ", "Aranıyor: "], ["Не вдалося завантажити: ", "Couldn't load: ", "Yüklenemedi: "],
+    ["Не вдалося надіслати: ", "Couldn't send: ", "Gönderilemedi: "], ["Не вдалося додати: ", "Couldn't add: ", "Eklenemedi: "],
+    ["Не вдалося опублікувати: ", "Couldn't publish: ", "Yayınlanamadı: "], ["Не вдалося: ", "Failed: ", "Başarısız: "],
+    ["Вихідний, ", "Outgoing, ", "Giden, "], ["Вхідний, ", "Incoming, ", "Gelen, "], ["Пропущений, ", "Missed, ", "Cevapsız, "]
+  ];
+  const SUF = [[" дзвонить відео", " is video calling", " görüntülü arıyor"], [" дзвонить", " is calling", " arıyor"]];
+  const TU = { 'хв': ['min', 'dk'], 'год': ['h', 'sa'], 'дн': ['d', 'g'] };
+  const D = new Map(T.map(r => [r[0], r[k]]));
+  const tr = str => {
+    if (D.has(str)) return D.get(str);
+    for (const r of PRE) if (str.startsWith(r[0])) return r[k] + str.slice(r[0].length);
+    for (const r of SUF) if (str.endsWith(r[0])) return str.slice(0, -r[0].length) + r[k];
+    const m = str.match(/^(\d+) (хв|год|дн)$/);
+    if (m) return m[1] + ' ' + TU[m[2]][k - 1];
+    return str;
+  };
+  const trNode = n => {
+    if (n.nodeType === 3){
+      const el = n.parentElement;
+      if (el && el.closest('.m, .pc, .cmt:not(.empty), script, style')) return;
+      const t = n.nodeValue.trim(); if (!t) return;
+      const r = tr(t); if (r !== t) n.nodeValue = n.nodeValue.replace(t, r);
+    } else if (n.nodeType === 1){
+      if (n.matches('script, style')) return;
+      ['placeholder', 'aria-label', 'alt'].forEach(a => {
+        const v = n.getAttribute(a);
+        if (v){ const r = tr(v); if (r !== v) n.setAttribute(a, r); }
+      });
+      n.childNodes.forEach(trNode);
+    }
+  };
+  document.documentElement.lang = LANG;
+  ['alert', 'confirm', 'prompt'].forEach(f => { const o = window[f].bind(window); window[f] = (m, ...a) => o(tr(String(m)), ...a); });
+  trNode(document.body);
+  new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'characterData') trNode(m.target); else m.addedNodes.forEach(trNode);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
+/* ---------- Прочитано та перегляди ---------- */
+function markDb(peer){
+  db.from('messages').update({ read_at: new Date().toISOString() })
+    .eq('receiver_id', me).eq('sender_id', peer).is('read_at', null).then(() => {});
+}
+function tick(id){
+  const el = document.querySelector('[data-mid="' + id + '"]');
+  if (!el) return;
+  el.classList.add('rd');
+  const t = el.querySelector('time');
+  if (t && !t.textContent.includes('✓✓')) t.textContent = t.textContent.replace('✓', '✓✓');
+}
+async function trackView(s){
+  const box = $('sviews'); box.textContent = '';
+  if (s.kind === 'post') return;
+  if (s.user_id !== me){
+    db.from('story_views').upsert({ story_id: s.id }, { onConflict: 'story_id,viewer_id', ignoreDuplicates: true }).then(() => {});
+    return;
+  }
+  const { data } = await db.from('story_views').select('viewer_id, created_at').eq('story_id', s.id).order('created_at');
+  if (viewList[vi] !== s) return;
+  const names = (data || []).map(v => pname(v.viewer_id));
+  box.textContent = names.length ? 'Переглядів: ' + names.length + ' (' + names.join(', ') + ')' : 'Поки ніхто не переглянув';
+}
+
+/* ---------- Старт ---------- */
+(async () => {
+  const { data: { session } } = await db.auth.getSession();
+  if (session) start(session.user); else show('auth');
+})();
+</script>
+</body>
+</html>
